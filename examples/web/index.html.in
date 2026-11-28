@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>go-ebiten-osk demo</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100dvh !important;
+      overflow: hidden;
+      background: #24272d;
+      color: #f1f2f4;
+      font: 1rem system-ui, sans-serif;
+    }
+    #status {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+    }
+    #status[hidden] { display: none; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body>
+  <div id="status" role="status">Loading the keyboard…</div>
+  <noscript>Enable JavaScript to play the keyboard demo.</noscript>
+  <script src="./wasm_exec-@VERSION@.js"></script>
+  <script type="module">
+    const status = document.querySelector("#status");
+    try {
+      const go = new Go();
+      const response = await fetch("./demo-@VERSION@.wasm");
+      if (!response.ok) throw new Error(`Download failed (HTTP ${response.status})`);
+      const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), go.importObject);
+      const running = go.run(instance);
+      status.hidden = true;
+      await running;
+      throw new Error("The demo stopped");
+    } catch (error) {
+      status.textContent = `The keyboard demo could not run. ${error.message}`;
+      status.hidden = false;
+      console.error(error);
+    }
+  </script>
+</body>
+</html>

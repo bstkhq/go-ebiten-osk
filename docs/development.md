@@ -8,7 +8,7 @@ for platform build dependencies.
 ## Demo controls
 
 Follow the [checkout command](../README.md#demo) to open the
-[demo](../examples/typing). Select Name, Email, or Number. Email opens the full
+[demo](../examples/demo). Select Name, Email, or Number. Email opens the full
 email layout and Number opens the number pad.
 
 To try the [accent picker](layouts.md#accent-picker), switch to Spanish

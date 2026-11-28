@@ -1,23 +1,19 @@
-package main
+package demo
 
 import (
-	"flag"
-
 	osk "github.com/bstkhq/go-ebiten-osk"
 	"github.com/bstkhq/go-ebiten-osk/hook"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-var useHook = flag.Bool("hook", false, "read the on-screen keys through Ebitengine")
-
 type typingInput struct {
 	hook *hook.Hook
 }
 
-func newTypingInput(enabled bool) (typingInput, error) {
+func newTypingInput(enabled bool, openHook func() (*hook.Hook, error)) (typingInput, error) {
 	if enabled {
-		h, err := hook.New()
+		h, err := openHook()
 		return typingInput{hook: h}, err
 	}
 	return typingInput{}, nil

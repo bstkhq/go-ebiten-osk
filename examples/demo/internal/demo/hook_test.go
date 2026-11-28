@@ -1,11 +1,12 @@
 //go:build !ebitenosk_nohook
 
-package main
+package demo
 
 import (
 	"testing"
 
 	ebitenmcp "github.com/bstkhq/go-ebiten-mcp"
+	"github.com/bstkhq/go-ebiten-osk/hook"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -42,7 +43,13 @@ func hookedExample(t *testing.T) *ebitenmcp.Driver {
 	t.Helper()
 	d := ebitenmcp.T(t)
 	var err error
-	d.WithGame(func(g ebiten.Game) { err = g.(*game).setup(true) })
+	// Go omits dependency versions in library test binaries. Use a fresh
+	// hook for the input behavior. The hook suite checks New in a built game.
+	d.WithGame(func(g ebiten.Game) {
+		err = g.(*game).setup(true, func() (*hook.Hook, error) {
+			return new(hook.Hook), nil
+		})
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

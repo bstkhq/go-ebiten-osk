@@ -539,6 +539,41 @@ func TestAReusedTouchIDPressesItsNewKey(t *testing.T) {
 	h.settle()
 }
 
+func TestStockTouchMotionUsesThePointerScale(t *testing.T) {
+	h := sit(t)
+	hKey, gKey := h.middle("H"), h.middle("G")
+	h.read(func(g *reader) { g.keyboard.SetPointerScale(3) })
+	fingers := h.Runtime().Injector()
+	fingers.SetTouches([]ebitenmcp.Touch{{ID: 7, X: hKey.X, Y: hKey.Y}})
+	h.Tick(3)
+	fingers.SetTouches([]ebitenmcp.Touch{{ID: 7, X: gKey.X, Y: gKey.Y}})
+	h.Tick(3)
+	if got := h.text(); got != "H" {
+		t.Errorf("sliding a held finger at 3× typed %q, want H", got)
+	}
+	fingers.SetTouches(nil)
+	h.settle()
+}
+
+func TestStockMouseEchoUsesThePointerScale(t *testing.T) {
+	h := sit(t)
+	at := h.middle("H")
+	h.read(func(g *reader) { g.keyboard.SetPointerScale(3) })
+	inject := h.Runtime().Injector()
+	h.Move(330, float64(at.Y))
+	h.inOneTick(func() {
+		inject.SetTouches([]ebitenmcp.Touch{{ID: 7, X: 353, Y: at.Y}})
+		inject.MouseDown(ebiten.MouseButtonLeft)
+	})
+	h.Tick(3)
+	if got := h.text(); got != "H" {
+		t.Errorf("echo 23 pixels from a finger at 3× typed %q, want H", got)
+	}
+	inject.SetTouches(nil)
+	inject.MouseUp(ebiten.MouseButtonLeft)
+	h.settle()
+}
+
 func TestAMouseEchoAcrossAKeyEdgePressesOnce(t *testing.T) {
 	for _, order := range []string{"together", "mouse first", "touch first"} {
 		t.Run(order, func(t *testing.T) {

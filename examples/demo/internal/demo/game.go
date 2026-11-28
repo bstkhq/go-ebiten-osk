@@ -1,31 +1,19 @@
-// Command typing shows the on-screen keyboard in three kinds of field.
-//
-// The game normally reads through the input copy. Pass -hook to read both the
-// on-screen and physical keyboards through Ebitengine.
-//
-//	go run github.com/bstkhq/go-ebiten-osk/examples/typing@latest
-package main
+package demo
 
 import (
-	"flag"
 	"image"
 	"image/color"
-	"log"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/tinne26/etxt"
 
 	osk "github.com/bstkhq/go-ebiten-osk"
+	"github.com/bstkhq/go-ebiten-osk/hook"
+	"github.com/bstkhq/go-ebiten-osk/internal/pointerecho"
 	"github.com/bstkhq/go-ebiten-osk/paint"
 )
 
-const (
-	width, height = 960, 540
-
-	// boardTop is where the keyboard starts: it takes the lower part of the screen.
-	boardTop = 240
-)
+const width, height = 960, 540
 
 var (
 	background = color.RGBA{0x24, 0x27, 0x2d, 0xff}
@@ -39,6 +27,8 @@ type game struct {
 	custom                   customPainter
 	look                     int
 	text                     *etxt.Renderer
+	view                     viewport
+	density                  float64
 	values                   [len(fields)][]rune
 	active                   int
 	actions                  []osk.FieldAction
@@ -47,20 +37,22 @@ type game struct {
 	form                     osk.Form
 	preferredForm            osk.Form
 	touches, previousTouches []ebiten.TouchID
+	recentTouches            pointerecho.History
+	mouseTap                 *mouseTap
 	input                    typingInput
 	visibility               keyboardVisibility
 }
 
-func newGame(useHook bool) (*game, error) {
+func newGame(useHook bool, openHook func() (*hook.Hook, error)) (*game, error) {
 	g := &game{}
-	if err := g.setup(useHook); err != nil {
+	if err := g.setup(useHook, openHook); err != nil {
 		return nil, err
 	}
 	return g, nil
 }
 
-func (g *game) setup(useHook bool) error {
-	input, err := newTypingInput(useHook)
+func (g *game) setup(useHook bool, openHook func() (*hook.Hook, error)) error {
+	input, err := newTypingInput(useHook, openHook)
 	if err != nil {
 		return err
 	}
@@ -74,25 +66,24 @@ func (g *game) setup(useHook bool) error {
 		return err
 	}
 
-	keyboard.SetRect(image.Rect(0, boardTop, width, height))
-
 	*g = game{
 		keyboard:      keyboard,
 		painter:       paint.New(paint.Dark()),
-		custom:        customPainter{text: newText(19)},
-		text:          newText(24),
+		custom:        customPainter{text: newText()},
+		text:          newText(),
+		density:       1,
 		locale:        osk.EnUS,
 		preferredForm: osk.Compact,
 		input:         input,
 		visibility:    keyboardVisibility{shown: true, animated: true},
 	}
+	g.resize(width, height)
 	return nil
 }
 
-func newText(size float64) *etxt.Renderer {
+func newText() *etxt.Renderer {
 	text := etxt.NewRenderer()
 	text.SetFont(paint.Dark().Font)
-	text.SetSize(size)
 	text.SetColor(ink)
 	text.SetAlign(etxt.Center)
 
@@ -104,7 +95,7 @@ func newText(size float64) *etxt.Renderer {
 }
 
 func (g *game) Update() error {
-	if err := g.chooseField(); err != nil {
+	if err := g.handlePointer(); err != nil {
 		return err
 	}
 	if err := g.chooseLayout(); err != nil {
@@ -146,9 +137,7 @@ func (g *game) cycleLook() {
 func (g *game) Draw(screen *ebiten.Image) {
 	screen.Fill(background)
 	g.drawFields(screen)
-	g.visibility.drawShortcuts(screen)
-	ebitenutil.DebugPrintAt(screen, "F2  Keyboard appearance", 16, 16)
-	g.drawLayoutShortcuts(screen)
+	g.drawControls(screen)
 	if g.look == 2 {
 		g.custom.Draw(screen, g.keyboard)
 		return
@@ -156,25 +145,35 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.painter.Draw(screen, g.keyboard)
 }
 
-func (g *game) Layout(int, int) (int, int) {
-	return width, height
+func (g *game) Layout(outsideWidth, outsideHeight int) (int, int) {
+	density := ebiten.Monitor().DeviceScaleFactor()
+	g.density = density
+	g.keyboard.SetPointerScale(density)
+	w := max(1, int(float64(outsideWidth)*density))
+	h := max(1, int(float64(outsideHeight)*density))
+	if g.view.screen != image.Pt(w, h) {
+		g.resize(w, h)
+	}
+	return w, h
 }
 
-func run(useHook bool) error {
-	g, err := newGame(useHook)
+func (g *game) resize(w, h int) {
+	g.view = layoutViewport(w, h)
+	g.keyboard.SetRect(g.view.board)
+	g.custom.scale = g.view.scale
+	g.custom.text.SetSize(19 * g.view.scale)
+}
+
+// Run starts the demo, reading through Ebitengine when useHook is true.
+func Run(useHook bool) error {
+	g, err := newGame(useHook, hook.New)
 	if err != nil {
 		return err
 	}
 
-	ebiten.SetWindowSize(width, height)
-	ebiten.SetWindowTitle("go-ebiten-osk: typing")
+	ebiten.SetWindowSize(windowSize(ebiten.Monitor().Size()))
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
+	ebiten.SetWindowTitle("go-ebiten-osk: demo")
 
 	return ebiten.RunGame(g)
-}
-
-func main() {
-	flag.Parse()
-	if err := run(*useHook); err != nil {
-		log.Fatal(err)
-	}
 }

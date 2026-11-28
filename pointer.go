@@ -4,6 +4,7 @@ import (
 	"image"
 	"math"
 
+	"github.com/bstkhq/go-ebiten-osk/internal/pointerecho"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
@@ -46,8 +47,19 @@ type Pointers interface {
 // screen reads Ebitengine's own pointers. Each keyboard tracks echo matching against
 // its own pointer ownership.
 type screen struct {
-	recent [3]touchSample
+	recent pointerecho.History
 	mouse  mouseLanding
+	scale  float64
+}
+
+// SetPointerScale sets the number of logical pixels per device-independent pixel for
+// the stock pointer source's touch movement and mouse echo distances. A high-DPI game
+// that returns device-sized dimensions from Layout can pass its display scale here.
+// The default is 1. Invalid scales and custom pointer sources are left unchanged.
+func (k *Keyboard) SetPointerScale(scale float64) {
+	if s, ok := k.pointers.(*screen); ok && scale > 0 && !math.IsInf(scale, 0) {
+		s.scale = scale
+	}
 }
 
 // mouseLanded says whether the left button went down in this tick, and mouseLifted whether it
@@ -62,13 +74,13 @@ func mouseLifted() bool {
 		inpututil.MouseButtonPressDuration(ebiten.MouseButtonLeft) == 0
 }
 
-func (*screen) AppendPointers(pointers []Pointer) []Pointer {
+func (s *screen) AppendPointers(pointers []Pointer) []Pointer {
 	touches.watch()
 
 	// On a simultaneous landing the touch takes ownership before the mouse can match it.
 	for _, touch := range touches.down {
 		pointers = append(pointers, Pointer{
-			ID: PointerID(touch.id), X: touch.at.X, Y: touch.at.Y, Landed: touches.landed(touch),
+			ID: PointerID(touch.id), X: touch.at.X, Y: touch.at.Y, Landed: touches.landed(touch, s.scale),
 		})
 	}
 
@@ -148,13 +160,13 @@ const touchJump = 48
 
 // landed says whether the touch came down in this tick. Where the tick before was not
 // watched, it is what inpututil makes of the touch.
-func (f *fingers) landed(touch contact) bool {
+func (f *fingers) landed(touch contact, scale float64) bool {
 	if !f.known {
 		return inpututil.TouchPressDuration(touch.id) == 1
 	}
 	for _, previous := range f.before {
 		if previous.id == touch.id {
-			return distance(previous.at, touch.at) > touchJump
+			return distance(previous.at, touch.at) > touchJump*scale
 		}
 	}
 
@@ -165,56 +177,25 @@ func distance(a, b image.Point) float64 {
 	return math.Hypot(float64(a.X)-float64(b.X), float64(a.Y)-float64(b.Y))
 }
 
-const mouseEchoRadius = 12
-
-func withinMouseEcho(a, b image.Point) bool {
-	return distance(a, b) <= mouseEchoRadius
-}
-
 type mouseLanding struct {
 	at       image.Point
 	tick     int64
 	unpaired bool
 }
 
-type touchSample struct {
-	tick     int64
-	contacts []touchEcho
-}
-
-type touchEcho struct {
-	at    image.Point
-	taken bool
-}
-
 func (s *screen) rememberTouches(k *Keyboard) {
-	sample := s.recent[len(s.recent)-1]
-	sample.tick = k.updated
-	sample.contacts = sample.contacts[:0]
 	for _, touch := range touches.down {
-		sample.contacts = append(sample.contacts, touchEcho{at: touch.at, taken: k.landed[PointerID(touch.id)].taken})
+		s.recent.Record(k.updated, touch.at, k.landed[PointerID(touch.id)].taken)
 	}
-	copy(s.recent[1:], s.recent[:len(s.recent)-1])
-	s.recent[0] = sample
 }
 
 func (s *screen) matchTouch(k *Keyboard, at image.Point) (taken, matched bool) {
 	for _, touch := range touches.down {
-		if withinMouseEcho(at, touch.at) {
+		if pointerecho.Near(at, touch.at, s.scale) {
 			return k.landed[PointerID(touch.id)].taken, true
 		}
 	}
-	for _, sample := range s.recent {
-		if k.updated-sample.tick > int64(len(s.recent)) {
-			break
-		}
-		for _, touch := range sample.contacts {
-			if withinMouseEcho(at, touch.at) {
-				return touch.taken, true
-			}
-		}
-	}
-	return false, false
+	return s.recent.Match(k.updated, at, s.scale)
 }
 
 func (s *screen) takeMouse(k *Keyboard, at image.Point, lifted bool) landing {
@@ -236,7 +217,7 @@ func (s *screen) adoptMouse(k *Keyboard, listening bool) {
 		return
 	}
 
-	i := newTouchNear(k.down, s.mouse.at)
+	i := s.newTouchNear(k.down, s.mouse.at)
 	if i < 0 {
 		return
 	}
@@ -255,9 +236,9 @@ func (s *screen) adoptMouse(k *Keyboard, listening bool) {
 	touch.Landed = false // The landing already exists and continues through this sample.
 }
 
-func newTouchNear(down []Pointer, at image.Point) int {
+func (s *screen) newTouchNear(down []Pointer, at image.Point) int {
 	for i, pointer := range down {
-		if pointer.ID != Mouse && pointer.Landed && withinMouseEcho(at, image.Pt(pointer.X, pointer.Y)) {
+		if pointer.ID != Mouse && pointer.Landed && pointerecho.Near(at, image.Pt(pointer.X, pointer.Y), s.scale) {
 			return i
 		}
 	}

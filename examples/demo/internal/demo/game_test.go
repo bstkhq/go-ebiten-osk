@@ -1,8 +1,9 @@
-package main
+package demo
 
 import (
 	"image"
 	"image/color"
+	"math"
 	"testing"
 	"time"
 
@@ -13,9 +14,14 @@ import (
 	"github.com/bstkhq/go-ebiten-osk/paint"
 )
 
+const boardTop = 240
+
 func TestMain(m *testing.M) {
+	// The fixture coordinates are in rendered pixels, including on scaled displays.
+	scale := ebiten.Monitor().DeviceScaleFactor()
+	ebiten.SetWindowSize(int(math.Ceil(width/scale)), int(math.Ceil(height/scale)))
 	ebitenmcp.RunTests(m, func() ebiten.Game {
-		g, err := newGame(false)
+		g, err := newGame(false, nil)
 		if err != nil {
 			panic(err)
 		}
@@ -182,7 +188,7 @@ func firstFrameAfterF7(t *testing.T, d *ebitenmcp.Driver) *image.RGBA {
 		time.Sleep(time.Millisecond)
 	}
 	if runtime.Tick() != tick+1 {
-		t.Fatal("the typing example did not advance one tick on F7")
+		t.Fatal("the demo did not advance one tick on F7")
 	}
 	return d.Screenshot()
 }
