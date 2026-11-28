@@ -1,7 +1,6 @@
 package demo
 
 import (
-	"fmt"
 	"slices"
 	"testing"
 
@@ -78,21 +77,38 @@ func TestTheExampleSwitchesLocaleWithMouseAndTouch(t *testing.T) {
 }
 
 func TestTheExampleSwitchesLocaleOnceWhenTouchHasAMouseEcho(t *testing.T) {
-	for _, mouseFirst := range []bool{false, true} {
-		t.Run(fmt.Sprintf("mouse-first-%t", mouseFirst), func(t *testing.T) {
+	for _, scenario := range []struct {
+		name       string
+		mouseFirst bool
+		onRelease  bool
+	}{
+		{name: "touch first"},
+		{name: "mouse first", mouseFirst: true},
+		{name: "mouse click after touch release", onRelease: true},
+		{name: "mouse clicks at touch start and release", mouseFirst: true, onRelease: true},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
 			d := ebitenmcp.T(t)
 			start := slices.Index(stockLocales, osk.EnUS)
 			inject := d.Runtime().Injector()
 			d.Move(width-80, 40)
 			touch := func() { inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: width - 80, Y: 40}}) }
 			mouse := func() { inject.MouseDown(ebiten.MouseButtonLeft) }
-			if mouseFirst {
+			if scenario.mouseFirst {
 				mouse()
 				d.Tick(1)
 				touch()
 			} else {
 				touch()
 				d.Tick(1)
+				if !scenario.onRelease {
+					mouse()
+				}
+			}
+			if scenario.onRelease {
+				inject.MouseUp(ebiten.MouseButtonLeft)
+				d.Tick(8)
+				inject.SetTouches(nil)
 				mouse()
 			}
 			d.Tick(2)
@@ -102,7 +118,7 @@ func TestTheExampleSwitchesLocaleOnceWhenTouchHasAMouseEcho(t *testing.T) {
 			d.WithGame(func(ebitenGame ebiten.Game) {
 				g := ebitenGame.(*game)
 				if want := stockLocales[(start+1)%len(stockLocales)]; g.locale != want {
-					t.Errorf("mouse first = %t left locale %s, want %s", mouseFirst, g.locale, want)
+					t.Errorf("locale after the touch and mouse echo = %s, want %s", g.locale, want)
 				}
 			})
 		})

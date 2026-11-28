@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"math"
 	"slices"
 
 	osk "github.com/bstkhq/go-ebiten-osk"
+	"github.com/bstkhq/go-ebiten-osk/internal/pointerecho"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/tinne26/etxt"
@@ -25,24 +25,25 @@ var fields = [...]struct {
 
 func (g *game) handlePointer() error {
 	g.previousTouches, g.touches = g.touches, ebiten.AppendTouchIDs(g.previousTouches[:0])
+	g.rememberLocaleTouch()
 	for _, id := range g.touches {
 		if slices.Contains(g.previousTouches, id) {
 			continue
 		}
-		if handled, err := g.selectAt(image.Pt(ebiten.TouchPosition(id)), false); handled {
+		if handled, err := g.selectAt(image.Pt(ebiten.TouchPosition(id)), osk.PointerID(id)); handled {
 			return err
 		}
 	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		_, err := g.selectAt(image.Pt(ebiten.CursorPosition()), true)
+		_, err := g.selectAt(image.Pt(ebiten.CursorPosition()), osk.Mouse)
 		return err
 	}
 	return nil
 }
 
-func (g *game) selectAt(point image.Point, mouse bool) (bool, error) {
+func (g *game) selectAt(point image.Point, id osk.PointerID) (bool, error) {
 	if point.In(g.view.locale) {
-		return true, g.tapLocale(point, mouse)
+		return true, g.tapLocale(point, id)
 	}
 	for index, rect := range g.view.fields {
 		if index != g.active && point.In(rect) {
@@ -53,22 +54,40 @@ func (g *game) selectAt(point image.Point, mouse bool) (bool, error) {
 }
 
 type localeTap struct {
-	at    image.Point
-	tick  int64
-	mouse bool
+	at   image.Point
+	tick int64
+	id   osk.PointerID
 }
 
-func (g *game) tapLocale(at image.Point, mouse bool) error {
-	tick := ebiten.Tick()
-	// A touchscreen can report one landing as both a touch and a mouse click.
-	if last := g.lastLocaleTap; last != nil && last.mouse != mouse && tick-last.tick <= 3 {
-		delta := at.Sub(last.at)
-		if math.Hypot(float64(delta.X), float64(delta.Y)) <= 12*g.density {
-			return nil
-		}
+func (g *game) rememberLocaleTouch() {
+	last := g.lastLocaleTap
+	if last == nil || last.id == osk.Mouse {
+		return
 	}
-	g.lastLocaleTap = &localeTap{at: at, tick: tick, mouse: mouse}
+	id := ebiten.TouchID(last.id)
+	if slices.Contains(g.touches, id) {
+		last.at = image.Pt(ebiten.TouchPosition(id))
+		last.tick = ebiten.Tick()
+	}
+}
+
+func (g *game) tapLocale(at image.Point, id osk.PointerID) error {
+	tap := &localeTap{at: at, tick: ebiten.Tick(), id: id}
+	if last := g.lastLocaleTap; last != nil && last.echoes(tap, g.density) {
+		// A touch arriving after a mouse echo owns the tap through its release.
+		if id != osk.Mouse {
+			g.lastLocaleTap = tap
+		}
+		return nil
+	}
+	g.lastLocaleTap = tap
 	return g.cycleLocale()
+}
+
+func (last localeTap) echoes(tap *localeTap, scale float64) bool {
+	return (last.id == osk.Mouse) != (tap.id == osk.Mouse) &&
+		tap.tick-last.tick <= pointerecho.RecentTicks &&
+		pointerecho.Near(last.at, tap.at, scale)
 }
 
 func (g *game) focus(index int) error {

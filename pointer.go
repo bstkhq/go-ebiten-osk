@@ -4,6 +4,7 @@ import (
 	"image"
 	"math"
 
+	"github.com/bstkhq/go-ebiten-osk/internal/pointerecho"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
@@ -46,7 +47,7 @@ type Pointers interface {
 // screen reads Ebitengine's own pointers. Each keyboard tracks echo matching against
 // its own pointer ownership.
 type screen struct {
-	recent [3]touchSample
+	recent [pointerecho.RecentTicks]touchSample
 	mouse  mouseLanding
 	scale  float64
 }
@@ -176,12 +177,6 @@ func distance(a, b image.Point) float64 {
 	return math.Hypot(float64(a.X)-float64(b.X), float64(a.Y)-float64(b.Y))
 }
 
-const mouseEchoRadius = 12
-
-func (s *screen) withinMouseEcho(a, b image.Point) bool {
-	return distance(a, b) <= mouseEchoRadius*s.scale
-}
-
 type mouseLanding struct {
 	at       image.Point
 	tick     int64
@@ -211,7 +206,7 @@ func (s *screen) rememberTouches(k *Keyboard) {
 
 func (s *screen) matchTouch(k *Keyboard, at image.Point) (taken, matched bool) {
 	for _, touch := range touches.down {
-		if s.withinMouseEcho(at, touch.at) {
+		if pointerecho.Near(at, touch.at, s.scale) {
 			return k.landed[PointerID(touch.id)].taken, true
 		}
 	}
@@ -220,7 +215,7 @@ func (s *screen) matchTouch(k *Keyboard, at image.Point) (taken, matched bool) {
 			break
 		}
 		for _, touch := range sample.contacts {
-			if s.withinMouseEcho(at, touch.at) {
+			if pointerecho.Near(at, touch.at, s.scale) {
 				return touch.taken, true
 			}
 		}
@@ -268,7 +263,7 @@ func (s *screen) adoptMouse(k *Keyboard, listening bool) {
 
 func (s *screen) newTouchNear(down []Pointer, at image.Point) int {
 	for i, pointer := range down {
-		if pointer.ID != Mouse && pointer.Landed && s.withinMouseEcho(at, image.Pt(pointer.X, pointer.Y)) {
+		if pointer.ID != Mouse && pointer.Landed && pointerecho.Near(at, image.Pt(pointer.X, pointer.Y), s.scale) {
 			return i
 		}
 	}
