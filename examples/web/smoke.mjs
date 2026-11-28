@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { PNG } from "pngjs";
+
+const url = process.argv[2] ?? "http://127.0.0.1:8000/go-ebiten-osk/";
+const captures = process.env.DEMO_CAPTURES;
+// CSS-pixel targets in the visible fields, locale control and rightmost keys.
+const scenarios = [
+  { name: "desktop-720p", width: 1280, height: 720, density: 1,
+    email: [448, 137, 107, 72], number: [875, 137, 107, 72], locale: [1045, 21, 213, 59], p: [1216, 370], three: [1067, 370] },
+  { name: "desktop-1080p", width: 1920, height: 1080, density: 1,
+    email: [672, 206, 160, 108], number: [1312, 206, 160, 108], locale: [1568, 32, 320, 88], p: [1824, 555], three: [1600, 555] },
+  { name: "phone-portrait", width: 390, height: 844, density: 3, touch: true,
+    email: [13, 323, 65, 44], number: [13, 390, 65, 44], locale: [247, 186, 130, 36], p: [371, 639], three: [325, 639] },
+  { name: "phone-landscape", width: 844, height: 390, density: 3, touch: true,
+    email: [293, 74, 58, 39], number: [574, 74, 58, 39], locale: [717, 12, 116, 32], p: [802, 200], three: [703, 200] },
+];
+
+const cdp = process.env.DEMO_CHROMIUM_CDP;
+const browser = cdp
+  ? await chromium.connectOverCDP(cdp)
+  : await chromium.launch({ args: process.env.DEMO_CHROMIUM_ARGS?.split(" ") });
+
+try {
+  for (const scenario of scenarios) {
+    await play(scenario);
+    console.log(`${scenario.name}: canvas, Email and Number typing, rightmost keys, and locale switch passed`);
+  }
+} finally {
+  await browser.close();
+}
+
+async function play({ name, width, height, density, touch, email, number, locale, p, three }) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    deviceScaleFactor: density,
+    isMobile: !!touch,
+    hasTouch: !!touch,
+  });
+  try {
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error));
+    const loaded = page.waitForResponse((response) => response.url() === new URL("demo.wasm", url).href);
+    await page.goto(url);
+    assert.equal((await loaded).status(), 200);
+    await expectCanvasSize(page, width, height, density);
+
+    // Read pixels from the composited frame, including the WebGL canvas.
+    const at = async (area) => PNG.sync.read(await page.screenshot({ clip: pixelRect(area), scale: "css" }));
+    const tap = touch ? await touchInput(page) : (x, y) => page.mouse.click(x, y, { delay: 100 });
+    const select = ([x, y, width, height]) => tap(x + width / 2, y + height / 2);
+    const typed = await typeOnScreen(page, () => at(number), () => select(number), () => tap(...three), "3");
+
+    const originalLocale = await at(locale);
+    await select(locale);
+    await waitForFrame("the next locale", async () => !(await at(locale)).data.equals(originalLocale.data));
+    assert.deepEqual((await at(number)).data, typed.data, "locale switch preserves active field and value");
+
+    // Email switches to the full alphabetic keyboard, whose P key reaches the right edge.
+    await typeOnScreen(page, () => at(email), () => select(email), () => tap(...p), "p");
+    if (captures) await page.screenshot({ path: `${captures}/${name}.png` });
+
+    if (name === "phone-portrait") {
+      // Rotate the same page, then type in the field again without reloading.
+      const landscape = scenarios.find(({ name }) => name === "phone-landscape");
+      await page.setViewportSize({ width: landscape.width, height: landscape.height });
+      await expectCanvasSize(page, landscape.width, landscape.height, density);
+      const before = await expectFieldFill(() => at(landscape.email), "67,81,102");
+      await tap(...landscape.p);
+      const twice = await waitForFrame("a second letter after resize", async () => {
+        const frame = await at(landscape.email);
+        return !frame.data.equals(before.data) && frame;
+      });
+      await page.keyboard.press("Backspace", { delay: 100 });
+      await waitForFrame("one character removed after resize", async () => (await at(landscape.email)).data.equals(before.data));
+      await page.keyboard.press("p", { delay: 100 });
+      await waitForFrame("the same character restored after resize", async () => (await at(landscape.email)).data.equals(twice.data));
+    }
+    assert.deepEqual(errors.map(String), []);
+  } finally {
+    await page.close();
+  }
+}
+
+async function expectCanvasSize(page, width, height, density) {
+  await page.waitForFunction(([w, h]) => {
+    const canvas = document.querySelector("canvas");
+    return canvas?.width === w && canvas?.height === h;
+  }, [width * density, height * density]);
+  const bounds = await page.locator("canvas").boundingBox();
+  assert.deepEqual(bounds, { x: 0, y: 0, width, height });
+}
+
+function expectFieldFill(read, fill) {
+  return waitForFrame(`the field with fill ${fill}`, async () => {
+    const frame = await read();
+    return [...frame.data.subarray(0, 3)].join() === fill && frame;
+  });
+}
+
+async function typeOnScreen(page, read, select, tap, key) {
+  await expectFieldFill(read, "49,54,64");
+  await select();
+  const focused = await expectFieldFill(read, "67,81,102");
+  await tap();
+  const typed = await waitForFrame(`the on-screen key ${key}`, async () => {
+    const frame = await read();
+    return !frame.data.equals(focused.data) && frame;
+  });
+  // Compare the visible text with the same character from the physical keyboard.
+  await page.keyboard.press("Backspace", { delay: 100 });
+  await waitForFrame("an empty field after Backspace", async () => (await read()).data.equals(focused.data));
+  await page.keyboard.press(key, { delay: 100 });
+  await waitForFrame(`the physical key ${key}`, async () => (await read()).data.equals(typed.data));
+  return typed;
+}
+
+async function touchInput(page) {
+  const session = await page.context().newCDPSession(page);
+  return async (x, y) => {
+    // A finger stays down across game ticks. Dispatch real browser touch events.
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await page.waitForTimeout(100);
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+}
+
+function pixelRect([x, y, width, height]) {
+  return { x: x + 3, y: y + 3, width: width - 6, height: height - 6 };
+}
+
+async function waitForFrame(expected, read) {
+  const deadline = Date.now() + 10000;
+  do {
+    const frame = await read();
+    if (frame) return frame;
+  } while (Date.now() < deadline);
+  throw new Error(`Canvas did not draw ${expected}`);
+}

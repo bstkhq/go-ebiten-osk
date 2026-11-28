@@ -59,6 +59,10 @@ can keep the mouse's choice when the reports straddle two keys. An independent
 mouse click in the same range and time window can look like an echo. Custom
 pointer sources handle duplicate reports themselves.
 
+At the default scale of 1, the distances above are in logical pixels. If
+`Layout` returns device-sized dimensions, pass the display scale to
+`keyboard.SetPointerScale(scale)` to scale both distances with the board.
+
 ## Optional Ebitengine hook
 
 Use `github.com/bstkhq/go-ebiten-osk/hook` for code that already reads
