@@ -2,6 +2,6 @@
 /target/
 .ebitenmcp/
 
-# The binary `go build ./examples/typing` drops in the working directory.
-/typing
-/typing.exe
+# The binary `go build ./examples/demo` drops in the working directory.
+/demo
+/demo.exe

@@ -72,8 +72,9 @@ func main() {
 
 ## Demo
 
-From the repository root, run `go run ./examples/typing`. Select Name, Email, or
-Number to try the different layouts.
+From the repository root, run `go run ./examples/demo/main.go` or `go run ./examples/demo`.
+From `examples/demo`, run `go run main.go`. Select Name, Email, or Number to try
+the different layouts.
 
 ## Documentation
 

@@ -1,22 +1,15 @@
-// Command typing shows the on-screen keyboard in three kinds of field.
-//
-// The game normally reads through the input copy. Pass -hook to read both the
-// on-screen and physical keyboards through Ebitengine.
-//
-//	go run github.com/bstkhq/go-ebiten-osk/examples/typing@latest
-package main
+package demo
 
 import (
-	"flag"
 	"image"
 	"image/color"
-	"log"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/tinne26/etxt"
 
 	osk "github.com/bstkhq/go-ebiten-osk"
+	"github.com/bstkhq/go-ebiten-osk/hook"
 	"github.com/bstkhq/go-ebiten-osk/paint"
 )
 
@@ -51,16 +44,16 @@ type game struct {
 	visibility               keyboardVisibility
 }
 
-func newGame(useHook bool) (*game, error) {
+func newGame(useHook bool, openHook func() (*hook.Hook, error)) (*game, error) {
 	g := &game{}
-	if err := g.setup(useHook); err != nil {
+	if err := g.setup(useHook, openHook); err != nil {
 		return nil, err
 	}
 	return g, nil
 }
 
-func (g *game) setup(useHook bool) error {
-	input, err := newTypingInput(useHook)
+func (g *game) setup(useHook bool, openHook func() (*hook.Hook, error)) error {
+	input, err := newTypingInput(useHook, openHook)
 	if err != nil {
 		return err
 	}
@@ -160,21 +153,15 @@ func (g *game) Layout(int, int) (int, int) {
 	return width, height
 }
 
-func run(useHook bool) error {
-	g, err := newGame(useHook)
+// Run starts the demo, reading through Ebitengine when useHook is true.
+func Run(useHook bool) error {
+	g, err := newGame(useHook, hook.New)
 	if err != nil {
 		return err
 	}
 
 	ebiten.SetWindowSize(width, height)
-	ebiten.SetWindowTitle("go-ebiten-osk: typing")
+	ebiten.SetWindowTitle("go-ebiten-osk: demo")
 
 	return ebiten.RunGame(g)
-}
-
-func main() {
-	flag.Parse()
-	if err := run(*useHook); err != nil {
-		log.Fatal(err)
-	}
 }

@@ -32,7 +32,7 @@ To replace the painter, call your own drawing code in the game's `Draw`. Use
 `keyboard.AppendKeys` for each key's rectangle, role, state, and label or icon.
 Draw the accent picker last using `keyboard.AppendVariants`. Its key rectangles
 can extend above the keyboard rectangle. The demo's
-[custom painter](../examples/typing/painter.go) uses this same public state.
+[custom painter](../examples/demo/internal/demo/painter.go) uses this same public state.
 
 ## Show and hide
 

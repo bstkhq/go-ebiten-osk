@@ -30,6 +30,8 @@ jobs:
 
       - name: Build
         run: go build ./...
+      - name: Build the standalone demo entry point
+        run: go build -o "$RUNNER_TEMP/osk-demo" ./examples/demo/main.go
       - name: Vet
         run: go vet ./...
 
