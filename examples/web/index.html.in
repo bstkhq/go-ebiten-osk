@@ -27,12 +27,12 @@
 <body>
   <div id="status" role="status">Loading the keyboard…</div>
   <noscript>Enable JavaScript to play the keyboard demo.</noscript>
-  <script src="./wasm_exec.js"></script>
+  <script src="./wasm_exec-@VERSION@.js"></script>
   <script type="module">
     const status = document.querySelector("#status");
     try {
       const go = new Go();
-      const response = await fetch("./demo.wasm");
+      const response = await fetch("./demo-@VERSION@.wasm");
       if (!response.ok) throw new Error(`Download failed (HTTP ${response.status})`);
       const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), go.importObject);
       const running = go.run(instance);

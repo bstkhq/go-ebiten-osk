@@ -40,7 +40,8 @@ async function play({ name, width, height, density, touch, email, number, locale
   try {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error));
-    const loaded = page.waitForResponse((response) => response.url() === new URL("demo.wasm", url).href);
+    const loaded = page.waitForResponse((response) =>
+      response.url().startsWith(url) && /^demo-[a-f0-9]{16}\.wasm$/.test(response.url().slice(url.length)));
     await page.goto(url);
     assert.equal((await loaded).status(), 200);
     await expectCanvasSize(page, width, height, density);
