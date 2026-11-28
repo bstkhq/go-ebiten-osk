@@ -76,6 +76,13 @@ async function play({ name, width, height, density, touch, email, number, locale
     await waitForFrame("Email retains its value after Next", async () => (await at(email)).data.equals(emailValue.data));
     if (captures) await page.screenshot({ path: `${captures}/${name}.png` });
 
+    if (touch) {
+      const key = [width * 0.85, p[1]]; // The O key of the Spanish Email layout.
+      const choice = [key[0], key[1] - (next[1] - p[1]) * 7 / 24];
+      await typeAccent(page, at, email, emailValue, key, choice, name);
+      console.log(`${name}: held a letter, saw the picker, and selected ó`);
+    }
+
     if (name === "phone-portrait") {
       // Rotate the same page, then type in the field again without reloading.
       const landscape = scenarios.find(({ name }) => name === "phone-landscape");
@@ -131,18 +138,53 @@ async function typeOnScreen(page, read, select, tap, key) {
   return typed;
 }
 
+async function typeAccent(page, at, email, original, key, choice, name) {
+  const session = await page.context().newCDPSession(page);
+  const [x, y] = choice.map(Math.round);
+  const popup = [x - 12, y - 10, 24, 20];
+  const before = await at(popup);
+
+  await touchEvent(session, "touchStart", key);
+  await waitForFrame("the long-press picker", async () => !(await at(popup)).data.equals(before.data));
+  assert.deepEqual((await at(email)).data, original.data, "holding a letter defers text entry");
+  if (captures) await page.screenshot({ path: `${captures}/${name}-picker.png` });
+  await touchEvent(session, "touchMove", choice);
+  await page.waitForTimeout(100);
+  await touchEvent(session, "touchEnd");
+
+  const accented = await waitForFrame("the selected accented letter", async () => {
+    const frame = await at(email);
+    return !frame.data.equals(original.data) && frame;
+  });
+  const backspace = async () => {
+    await page.keyboard.press("Backspace", { delay: 100 });
+    await waitForFrame("the value before selecting an accent", async () => (await at(email)).data.equals(original.data));
+  };
+  await backspace();
+  await session.send("Input.dispatchKeyEvent", { type: "keyDown", code: "KeyO", key: "ó", text: "ó" });
+  await page.waitForTimeout(100);
+  await session.send("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyO", key: "ó" });
+  await waitForFrame("the same ó from the physical keyboard", async () => (await at(email)).data.equals(accented.data));
+  await backspace();
+}
+
 async function touchInput(page) {
   const session = await page.context().newCDPSession(page);
   return async (x, y, slide = 0) => {
     // A finger stays down across game ticks. Dispatch real browser touch events.
-    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await touchEvent(session, "touchStart", [x, y]);
     await page.waitForTimeout(100);
     if (slide) {
-      await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + slide, y }] });
+      await touchEvent(session, "touchMove", [x + slide, y]);
       await page.waitForTimeout(100);
     }
-    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await touchEvent(session, "touchEnd");
   };
+}
+
+function touchEvent(session, type, point) {
+  const touchPoints = point ? [{ x: point[0], y: point[1] }] : [];
+  return session.send("Input.dispatchTouchEvent", { type, touchPoints });
 }
 
 function pixelRect([x, y, width, height]) {
