@@ -1,6 +1,7 @@
 package osk
 
 import (
+	"math"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -112,7 +113,7 @@ func (locale fullLocale) symbolGrid() stockGrid {
 	grid[1].put(0, characters(locale.symbolRows[1])...)
 	third := []rune(locale.symbolRows[2])
 	// The first eight symbols share their row with erase in the full form.
-	split := min(len(third), 8)
+	split := min(len(third), int(math.Floor(rightControlColumn)))
 	grid[2].put(0, characters(string(third[:split]))...)
 	grid[3].put(0, layerSwitch(letters, "ABC"))
 	grid[3].put(spaceColumn-float64(len(third)-split), characters(string(third[split:]))...)
@@ -120,8 +121,11 @@ func (locale fullLocale) symbolGrid() stockGrid {
 }
 
 func (locale fullLocale) addVariants(layer Layer) {
-	for _, row := range layer.Rows[:3] {
+	for _, row := range layer.Rows {
 		for i := range row {
+			if row[i].Role() != RoleCharacter {
+				continue
+			}
 			face, _ := utf8.DecodeRuneInString(row[i].Do.text)
 			variants := locale.variants[unicode.ToLower(face)]
 			if unicode.IsUpper(face) {

@@ -78,7 +78,8 @@ letter slots, and `123`, Shift, erase and the field action span one and a half
 slots each. Extra symbols sit beside Space on the digits and symbols layer
 to keep erase at the same width. Both forms use four rows of ten slots across all stock locales.
 At the same viewport size, switching locale or focusing an Email field keeps
-the same key dimensions, row origins and Space bounds.
+the same key dimensions, row origins and Space bounds. Short letter rows leave
+their unused slots at the right so that the other letters stay in place.
 
 Compact email uses the compact text layout.
 `osk.KindNumber` gives both forms a localized pad with ten digits, erase, and

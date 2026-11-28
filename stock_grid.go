@@ -18,6 +18,7 @@ type stockRow struct {
 	end  float64
 }
 
+// put appends keys from left to right; column must be at or beyond the previous group.
 func (row *stockRow) put(column float64, keys ...Key) {
 	for _, key := range keys {
 		row.gaps = append(row.gaps, column-row.end)

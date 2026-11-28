@@ -104,17 +104,20 @@ func checkFullLayerWidths(t *testing.T, b board, pitch float64) {
 
 func checkFullKeyWidth(t *testing.T, key osk.PlacedKey, pitch float64) {
 	t.Helper()
-	want := 1.0
-	switch {
-	case key.Role() == osk.RoleSpace:
-		want = 4
-	case key.Role() == osk.RoleControl || key.Role() == osk.RoleAction:
-		want = 1.5
-	case key.Role() == osk.RoleLayerSwitch && (key.Face() == "ABC" || key.Face() == "123"):
-		want = 1.5
-	}
+	want := stockWidth(key)
 	if math.Abs(float64(key.Rect.Dx())-want*pitch) > 1.1 {
 		t.Errorf("%q width = %d, want %g slots at pitch %.2f", key.Face(), key.Rect.Dx(), want, pitch)
+	}
+}
+
+func stockWidth(key osk.PlacedKey) float64 {
+	switch key.Role() {
+	case osk.RoleSpace:
+		return 4
+	case osk.RoleControl, osk.RoleAction, osk.RoleLayerSwitch:
+		return 1.5
+	default:
+		return 1
 	}
 }
 
@@ -160,7 +163,9 @@ func TestFullSpanishEnterShowsTheReturnIcon(t *testing.T) {
 
 func TestSwitchingStockLayoutsKeepsTheSameSlots(t *testing.T) {
 	b := compactBoard(t)
-	for _, rect := range []image.Rectangle{image.Rect(0, 240, 960, 540), image.Rect(7, 3, 504, 242)} {
+	for _, width := range []int{960, 497, 338, 642, 646, 1282} {
+		rect := image.Rect(7, 3, 7+width, 242)
+		var referenceSpace image.Rectangle
 		b.SetRect(rect)
 		for _, locale := range osk.StockLocales() {
 			for _, form := range []osk.Form{osk.Compact, osk.Full} {
@@ -174,9 +179,9 @@ func TestSwitchingStockLayoutsKeepsTheSameSlots(t *testing.T) {
 							t.Fatal(err)
 						}
 						b.Update()
-						checkStockSlots(t, b, 1.5)
+						checkStockSlots(t, b, 1.5, &referenceSpace)
 						switchLayer(t, b, "123")
-						checkStockSlots(t, b, 0)
+						checkStockSlots(t, b, 0, &referenceSpace)
 					})
 				}
 			}
@@ -184,15 +189,21 @@ func TestSwitchingStockLayoutsKeepsTheSameSlots(t *testing.T) {
 	}
 }
 
-func checkStockSlots(t *testing.T, b board, thirdRowStart float64) {
+func checkStockSlots(t *testing.T, b board, thirdRowStart float64, referenceSpace *image.Rectangle) {
 	t.Helper()
 	rect := b.Rect()
 	pitch := float64(rect.Dx()) / 10
-	column := func(n float64) int { return rect.Min.X + int(math.Round(n*pitch)) }
+	column := func(n float64) int { return rect.Min.X + int(math.Round(n*float64(rect.Dx())/10)) }
 	rowStarts := []float64{0, 0, thirdRowStart}
 	keys := b.AppendKeys(nil)
 	for _, key := range keys {
-		checkFullKeyWidth(t, key, pitch)
+		// Identify the nearest half-slot, then check both edges against the
+		// exact rational grid, including ties between two physical pixels.
+		halfSlot := math.Round(2 * float64(key.Rect.Min.X-rect.Min.X) / pitch)
+		start := halfSlot / 2
+		if key.Rect.Min.X != column(start) || key.Rect.Max.X != column(start+stockWidth(key)) {
+			t.Errorf("%q at %v, want x=%d..%d", key.Face(), key.Rect, column(start), column(start+stockWidth(key)))
+		}
 		if len(rowStarts) == 0 || key.Role() != osk.RoleCharacter {
 			continue
 		}
@@ -209,7 +220,14 @@ func checkStockSlots(t *testing.T, b board, thirdRowStart float64) {
 	if len(rowStarts) != 0 || len(keys) < 10 || keys[9].Rect.Max.X != rect.Max.X || keys[9].Rect.Min.Y != rect.Min.Y {
 		t.Fatal("want ten keys across the top and three character rows")
 	}
-	if space := roleKey(t, b, osk.RoleSpace); space.Min.X != column(3.5) || space.Max.X != column(7.5) {
+	space := roleKey(t, b, osk.RoleSpace)
+	if referenceSpace.Empty() {
+		*referenceSpace = space
+	}
+	if space != *referenceSpace {
+		t.Errorf("switch moved Space from %v to %v", *referenceSpace, space)
+	}
+	if space.Min.X != column(3.5) || space.Max.X != column(7.5) {
 		t.Errorf("space at %v, want x=%d..%d", space, column(3.5), column(7.5))
 	}
 }

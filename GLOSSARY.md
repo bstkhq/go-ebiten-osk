@@ -28,10 +28,10 @@ _Avoid_: page, view, level
 A key that shows a named layer of the layout.
 
 **Variant**:
-A character available by holding a base letter, such as ó on the o key.
+A character available by holding a character key, such as ó on the o key or a backtick on the British apostrophe key.
 
 **Picker**:
-The set of variants shown beside a held letter. The pointer selects a variant by sliding to it and lifting.
+The set of variants shown beside a held character key. The pointer selects a variant by sliding to it and lifting.
 
 **Key**:
 One touch target of a layer. It can type text, erase, complete a field, or change what the keyboard shows.

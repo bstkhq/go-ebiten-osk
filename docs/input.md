@@ -44,7 +44,7 @@ The stock pointer source sees one snapshot per tick. When a touch ID moves
 more than 48 logical pixels between consecutive samples, the keyboard treats
 it as a lift and a new landing. That catches reuse between adjacent letter
 centres on a 640-pixel compact board. A closer reuse can look like a slide,
-and a rapid slide can look like a new landing. While a touch holds a letter
+and a rapid slide can look like a new landing. While a touch holds a character key
 with variants, the stock source uses Ebitengine's touch press duration to
 identify a new landing so the finger can slide to the picker. A custom
 source that knows the edges can report them with `Pointer.Landed`.
