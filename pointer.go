@@ -47,7 +47,7 @@ type Pointers interface {
 // screen reads Ebitengine's own pointers. Each keyboard tracks echo matching against
 // its own pointer ownership.
 type screen struct {
-	recent [pointerecho.RecentTicks]touchSample
+	recent pointerecho.History
 	mouse  mouseLanding
 	scale  float64
 }
@@ -183,25 +183,10 @@ type mouseLanding struct {
 	unpaired bool
 }
 
-type touchSample struct {
-	tick     int64
-	contacts []touchEcho
-}
-
-type touchEcho struct {
-	at    image.Point
-	taken bool
-}
-
 func (s *screen) rememberTouches(k *Keyboard) {
-	sample := s.recent[len(s.recent)-1]
-	sample.tick = k.updated
-	sample.contacts = sample.contacts[:0]
 	for _, touch := range touches.down {
-		sample.contacts = append(sample.contacts, touchEcho{at: touch.at, taken: k.landed[PointerID(touch.id)].taken})
+		s.recent.Record(k.updated, touch.at, k.landed[PointerID(touch.id)].taken)
 	}
-	copy(s.recent[1:], s.recent[:len(s.recent)-1])
-	s.recent[0] = sample
 }
 
 func (s *screen) matchTouch(k *Keyboard, at image.Point) (taken, matched bool) {
@@ -210,17 +195,7 @@ func (s *screen) matchTouch(k *Keyboard, at image.Point) (taken, matched bool) {
 			return k.landed[PointerID(touch.id)].taken, true
 		}
 	}
-	for _, sample := range s.recent {
-		if k.updated-sample.tick > int64(len(s.recent)) {
-			break
-		}
-		for _, touch := range sample.contacts {
-			if pointerecho.Near(at, touch.at, s.scale) {
-				return touch.taken, true
-			}
-		}
-	}
-	return false, false
+	return s.recent.Match(k.updated, at, s.scale)
 }
 
 func (s *screen) takeMouse(k *Keyboard, at image.Point, lifted bool) landing {

@@ -9,6 +9,7 @@ import (
 
 	osk "github.com/bstkhq/go-ebiten-osk"
 	"github.com/bstkhq/go-ebiten-osk/hook"
+	"github.com/bstkhq/go-ebiten-osk/internal/pointerecho"
 	"github.com/bstkhq/go-ebiten-osk/paint"
 )
 
@@ -36,7 +37,8 @@ type game struct {
 	form                     osk.Form
 	preferredForm            osk.Form
 	touches, previousTouches []ebiten.TouchID
-	lastLocaleTap            *localeTap
+	recentTouches            pointerecho.History
+	mouseTap                 *mouseTap
 	input                    typingInput
 	visibility               keyboardVisibility
 }

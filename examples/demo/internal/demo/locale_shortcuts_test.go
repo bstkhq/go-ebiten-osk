@@ -125,6 +125,44 @@ func TestTheExampleSwitchesLocaleOnceWhenTouchHasAMouseEcho(t *testing.T) {
 	}
 }
 
+func TestLocaleReleaseEchoWithAReusedTouchID(t *testing.T) {
+	d := ebitenmcp.T(t)
+	inject := d.Runtime().Injector()
+	d.Move(width-80, 40)
+	inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: width - 80, Y: 40}})
+	d.Tick(4)
+	inject.SetTouches(nil)
+	d.Tick(1)
+	// A new contact uses the old slot while the mouse reports the first tap.
+	inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: 48, Y: boardTop + 30}})
+	inject.MouseDown(ebiten.MouseButtonLeft)
+	d.Tick(1)
+	d.WithGame(func(ebitenGame ebiten.Game) {
+		if got := ebitenGame.(*game).locale; got != osk.EsES {
+			t.Errorf("locale after a reused touch ID and release echo = %s, want %s", got, osk.EsES)
+		}
+	})
+}
+
+func TestTouchOutsideLocaleKeepsItsMouseEchoOutside(t *testing.T) {
+	d := ebitenmcp.T(t)
+	var x, y int
+	d.WithGame(func(ebitenGame ebiten.Game) {
+		r := ebitenGame.(*game).view.locale
+		x, y = r.Min.X, (r.Min.Y+r.Max.Y)/2
+	})
+	inject := d.Runtime().Injector()
+	inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: x - 1, Y: y}})
+	d.Tick(1)
+	inject.SetTouches(nil)
+	d.Click(float64(x+1), float64(y))
+	d.WithGame(func(ebitenGame ebiten.Game) {
+		if got := ebitenGame.(*game).locale; got != osk.EnUS {
+			t.Errorf("locale after a touch outside the button = %s, want %s", got, osk.EnUS)
+		}
+	})
+}
+
 func checkVisibleStockLayout(t *testing.T, g *game, locale osk.Locale, form osk.Form, kind osk.Kind, action osk.FieldAction) {
 	t.Helper()
 	expected, err := osk.StockWithKind(locale, form, kind, action)
