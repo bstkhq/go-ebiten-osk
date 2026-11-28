@@ -154,13 +154,13 @@ func TestTheCompactBoardFillsItsRectangle(t *testing.T) {
 	rows := map[string]image.Rectangle{
 		"Q":      image.Rect(0, 100, 100, 200),
 		"P":      image.Rect(900, 100, 1000, 200),
-		"A":      image.Rect(50, 200, 150, 300),
-		"L":      image.Rect(850, 200, 950, 300),
+		"A":      image.Rect(0, 200, 100, 300),
+		"L":      image.Rect(800, 200, 900, 300),
 		"Z":      image.Rect(150, 300, 250, 400),
 		"M":      image.Rect(750, 300, 850, 400),
-		"123":    image.Rect(0, 400, 200, 500),
-		"Space":  image.Rect(200, 400, 700, 500),
-		"Delete": image.Rect(700, 400, 1000, 500),
+		"123":    image.Rect(0, 400, 150, 500),
+		"Space":  image.Rect(350, 400, 750, 500),
+		"Delete": image.Rect(850, 400, 1000, 500),
 	}
 
 	for face, want := range rows {
@@ -266,8 +266,8 @@ func TestSpaceAndEraseReportTheirPositions(t *testing.T) {
 func TestATouchOutsideEveryKeyDoesNothing(t *testing.T) {
 	b := compactBoard(t)
 
-	// Beside the centred second row, above the board and below it.
-	b.touchAt(1, 20, 250)
+	// Past the end of the second row, above the board and below it.
+	b.touchAt(1, 980, 250)
 	b.touchAt(2, 500, 50)
 	b.touchAt(3, 500, 500)
 	b.Update()

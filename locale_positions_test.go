@@ -54,7 +54,7 @@ func TestFullGermanCapitalsKeepTheirPhysicalPositions(t *testing.T) {
 		b.tap(t, 1, "Umschalt")
 		b.Update()
 	}
-	for _, face := range []string{"Z", "Y", "Ä", "Ö", "Ü", "ß"} {
+	for _, face := range []string{"Z", "Y", "Ö", "ß"} {
 		checkTyping(t, b, face, []string{"Leerzeichen", "Löschen"}, germanPositions)
 	}
 }

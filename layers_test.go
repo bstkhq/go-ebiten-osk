@@ -36,7 +36,7 @@ func TestCompactSpanishLettersMatchTheReviewedBoard(t *testing.T) {
 		face        string
 		left, right int
 	}{
-		{"123", 0, 200}, {"Espacio", 400, 800}, {"Borrar", 800, 1000},
+		{"123", 0, 150}, {"Espacio", 350, 750}, {"Borrar", 850, 1000},
 	}
 	for _, key := range controls {
 		want := image.Rect(key.left, 400, key.right, 500)
@@ -79,12 +79,12 @@ func TestCompactLayersTypeAndReturnToLetters(t *testing.T) {
 		},
 		{
 			locale: "en-GB", space: "Space", erase: "Backspace",
-			letters: "QWERTYUIOPASDFGHJKLZXCVBNM", punctuation: ".,-_'?!@:/&£`=[]\\;()\"#",
+			letters: "QWERTYUIOPASDFGHJKLZXCVBNM", punctuation: ".,-_'?!@:/&£=[]\\;()\"#",
 			positions: britishPositions,
 		},
 		{
 			locale: "de-DE", space: "Leerzeichen", erase: "Löschen",
-			letters: "QWERTZUIOPÜASDFGHJKLÖÄYXCVBNMß", punctuation: ".,-_'?!@:/&+#<>;()\"=",
+			letters: "QWERTZUIOPASDFGHJKLÖYXCVBNMß", punctuation: ".,-_'?!@:/&+#<>;()\"=",
 			positions: germanPositions,
 		},
 		{

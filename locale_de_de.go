@@ -6,8 +6,10 @@ import "github.com/hajimehoshi/ebiten/v2"
 const DeDE Locale = "de-DE"
 
 var deDE = fullLocale{
-	letterRows:   [3]string{"qwertzuiopü", "asdfghjklöä", "yxcvbnmß"},
+	letterRows:   [3]string{"qwertzuiop", "asdfghjklö", "yxcvbnm"},
 	symbolRows:   [3]string{"1234567890", ",-_'?!@:/&", "+#<>;()\"="},
+	variants:     map[rune]string{'a': "ä", 'u': "ü"},
+	direct:       "ß",
 	space:        "Leerzeichen",
 	shift:        "Umschalt",
 	erase:        "Löschen",

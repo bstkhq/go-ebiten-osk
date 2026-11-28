@@ -560,9 +560,10 @@ func TestStockMouseEchoUsesThePointerScale(t *testing.T) {
 	at := h.middle("H")
 	h.read(func(g *reader) { g.keyboard.SetPointerScale(3) })
 	inject := h.Runtime().Injector()
-	h.Move(330, float64(at.Y))
+	edge := (at.X + h.middle("G").X) / 2
+	h.Move(float64(edge-22), float64(at.Y))
 	h.inOneTick(func() {
-		inject.SetTouches([]ebitenmcp.Touch{{ID: 7, X: 353, Y: at.Y}})
+		inject.SetTouches([]ebitenmcp.Touch{{ID: 7, X: edge + 1, Y: at.Y}})
 		inject.MouseDown(ebiten.MouseButtonLeft)
 	})
 	h.Tick(3)
@@ -579,11 +580,11 @@ func TestAMouseEchoAcrossAKeyEdgePressesOnce(t *testing.T) {
 		t.Run(order, func(t *testing.T) {
 			h := sit(t)
 			at := h.middle("H")
-			// H starts at x=352. The mouse report is on G, three pixels from the touch.
+			edge := (at.X + h.middle("G").X) / 2
 			inject := h.Runtime().Injector()
-			h.Move(350, float64(at.Y))
+			h.Move(float64(edge-2), float64(at.Y))
 			mouse := func() { inject.MouseDown(ebiten.MouseButtonLeft) }
-			touch := func() { inject.SetTouches([]ebitenmcp.Touch{{ID: 7, X: 353, Y: at.Y}}) }
+			touch := func() { inject.SetTouches([]ebitenmcp.Touch{{ID: 7, X: edge + 1, Y: at.Y}}) }
 			var game *reader
 			h.read(func(g *reader) { game = g })
 			h.inOneTick(func() {
@@ -717,7 +718,7 @@ func TestAGameReadsTwoKeysAndTakesAFingerInTheMargin(t *testing.T) {
 	fingers := h.Runtime().Injector()
 	contacts := []ebitenmcp.Touch{
 		{ID: 1, X: hKey.X, Y: hKey.Y}, {ID: 2, X: hKey.X, Y: hKey.Y},
-		{ID: 3, X: iKey.X, Y: iKey.Y}, {ID: 4, X: 1, Y: hKey.Y},
+		{ID: 3, X: iKey.X, Y: iKey.Y}, {ID: 4, X: h.middle("P").X, Y: hKey.Y},
 	}
 	fingers.SetTouches(contacts)
 	h.Tick(3)

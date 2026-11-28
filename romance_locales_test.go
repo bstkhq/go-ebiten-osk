@@ -51,7 +51,7 @@ var localeCases = []localeCase{
 		},
 	},
 	{
-		locale: "ca-ES", letters: []string{"qwertyuiop", "asdfghjklñç", "zxcvbnm"},
+		locale: "ca-ES", letters: []string{"qwertyuiop", "asdfghjklç", "zxcvbnm"},
 		symbols: []string{"1234567890", ",-_'¿?¡!@+", "`´:;()/º<"},
 		space:   "Espai", shift: "Majús", erase: "Esborra", direct: "·",
 		actions: [...]string{"Retorn", "Següent", "Fet", "Vés", "Cerca", "Envia"},

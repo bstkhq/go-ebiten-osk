@@ -147,8 +147,8 @@ func TestAPainterDrawsWhatItsThemeSays(t *testing.T) {
 		t.Errorf("with the key's colour changed, a key's face is %v, want %v", got, theme.Palette.Key)
 	}
 
-	// Beside the centred second row there is no key: only the panel.
-	if got := colourAt(d.Screenshot(), image.Pt(8, boardTop+90)); got != theme.Palette.Panel {
+	// Sample the empty slot after the last key on the second row.
+	if got := colourAt(d.Screenshot(), image.Pt(screenW-8, boardTop+90)); got != theme.Palette.Panel {
 		t.Errorf("with the panel's colour changed, the panel is %v, want %v", got, theme.Palette.Panel)
 	}
 }

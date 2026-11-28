@@ -1,6 +1,7 @@
 package osk_test
 
 import (
+	"fmt"
 	"image"
 	"math"
 	"testing"
@@ -155,4 +156,60 @@ func TestFullSpanishEnterShowsTheReturnIcon(t *testing.T) {
 		t.Errorf("Ir shows icon %v, want the localized label", icon)
 	}
 	checkLocalizedAction(t, b, osk.ActionGo, "Ir")
+}
+
+func TestSwitchingStockLayoutsKeepsTheSameSlots(t *testing.T) {
+	b := compactBoard(t)
+	for _, rect := range []image.Rectangle{image.Rect(0, 240, 960, 540), image.Rect(7, 3, 504, 242)} {
+		b.SetRect(rect)
+		for _, locale := range osk.StockLocales() {
+			for _, form := range []osk.Form{osk.Compact, osk.Full} {
+				for _, kind := range []osk.Kind{osk.KindText, osk.KindEmail} {
+					t.Run(fmt.Sprintf("%d/%s/%s/%v", rect.Dx(), locale, form, kind), func(t *testing.T) {
+						layout, err := osk.StockWithKind(locale, form, kind, osk.ActionGo)
+						if err != nil {
+							t.Fatal(err)
+						}
+						if err := b.SetLayout(layout); err != nil {
+							t.Fatal(err)
+						}
+						b.Update()
+						checkStockSlots(t, b, 1.5)
+						switchLayer(t, b, "123")
+						checkStockSlots(t, b, 0)
+					})
+				}
+			}
+		}
+	}
+}
+
+func checkStockSlots(t *testing.T, b board, thirdRowStart float64) {
+	t.Helper()
+	rect := b.Rect()
+	pitch := float64(rect.Dx()) / 10
+	column := func(n float64) int { return rect.Min.X + int(math.Round(n*pitch)) }
+	rowStarts := []float64{0, 0, thirdRowStart}
+	keys := b.AppendKeys(nil)
+	for _, key := range keys {
+		checkFullKeyWidth(t, key, pitch)
+		if len(rowStarts) == 0 || key.Role() != osk.RoleCharacter {
+			continue
+		}
+		row := 3 - len(rowStarts)
+		top := rect.Min.Y + row*rect.Dy()/4
+		if key.Rect.Min.Y != top {
+			continue
+		}
+		if key.Rect.Min.X != column(rowStarts[0]) {
+			t.Errorf("row %d begins at %d, want %d", row, key.Rect.Min.X, column(rowStarts[0]))
+		}
+		rowStarts = rowStarts[1:]
+	}
+	if len(rowStarts) != 0 || len(keys) < 10 || keys[9].Rect.Max.X != rect.Max.X || keys[9].Rect.Min.Y != rect.Min.Y {
+		t.Fatal("want ten keys across the top and three character rows")
+	}
+	if space := roleKey(t, b, osk.RoleSpace); space.Min.X != column(3.5) || space.Max.X != column(7.5) {
+		t.Errorf("space at %v, want x=%d..%d", space, column(3.5), column(7.5))
+	}
 }

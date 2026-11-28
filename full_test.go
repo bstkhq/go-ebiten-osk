@@ -109,14 +109,15 @@ func TestFullLayersTypeAndReturnToLetters(t *testing.T) {
 		},
 		{
 			locale: "en-GB", letters: []string{"qwertyuiop", "asdfghjkl", "zxcvbnm"},
-			bottomSymbols: "\"#",
-			symbols:       []string{"1234567890", ",-_'?!@:/&£", "`=[]\\;()\"#"},
+			bottomSymbols: "#&",
+			symbols:       []string{"1234567890", ",-_'?!@:/£", "=[]\\;()\"#&"},
 			shift:         "Shift", erase: "Backspace", space: "Space", enter: "Return", positions: britishPositions,
 		},
 		{
-			locale: "de-DE", letters: []string{"qwertzuiopü", "asdfghjklöä", "yxcvbnmß"},
-			symbols: []string{"1234567890", ",-_'?!@:/&", "+#<>;()\"="},
-			shift:   "Umschalt", erase: "Löschen", space: "Leerzeichen", enter: "Eingabe", positions: germanPositions,
+			locale: "de-DE", letters: []string{"qwertzuiop", "asdfghjklö", "yxcvbnm"},
+			bottomSymbols: "=",
+			symbols:       []string{"1234567890", ",-_'?!@:/&", "+#<>;()\"="},
+			shift:         "Umschalt", erase: "Löschen", space: "Leerzeichen", enter: "Eingabe", positions: germanPositions,
 		},
 		{
 			locale: "it-IT", letters: []string{"qwertyuiop", "asdfghjkl", "zxcvbnm"},
@@ -130,6 +131,9 @@ func TestFullLayersTypeAndReturnToLetters(t *testing.T) {
 			b.SetRect(image.Rect(7, 3, 1004, 398))
 			home := b.key(t, "123").Rect
 			bottom := []string{"123", ",", test.space, ".", test.enter}
+			if test.locale == osk.DeDE {
+				bottom = slices.Insert(bottom, 1, "ß")
+			}
 			checkFullLayer(t, b, fullRows(test.letters, bottom, test.shift, test.erase), test.space, test.erase, test.positions)
 
 			switchLayer(t, b, "123")
