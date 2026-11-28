@@ -5,9 +5,10 @@ import (
 	"slices"
 
 	osk "github.com/bstkhq/go-ebiten-osk"
+	"github.com/bstkhq/go-ebiten-osk/paint"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/tinne26/etxt"
 )
 
 var stockLocales = osk.StockLocales()
@@ -70,8 +71,16 @@ func pinPad() osk.Layout {
 	return osk.Layout{Positions: positions, Layers: []osk.Layer{{Rows: rows}}}
 }
 
-func (g *game) drawLayoutShortcuts(screen *ebiten.Image) {
-	help := fmt.Sprintf("F1  Locale (%s)    F3  Form (%s)    F4  PIN pad\nAvailable locales  %v",
-		g.locale, g.form, stockLocales)
-	ebitenutil.DebugPrintAt(screen, help, 16, 36)
+func (g *game) drawControls(screen *ebiten.Image) {
+	g.text.SetSize(14 * g.view.scale)
+	g.text.SetAlign(etxt.Left | etxt.VertCenter)
+	x := g.view.px(16)
+	g.text.Draw(screen, fmt.Sprintf("F2 Theme   F3 %s   F4 PIN pad", g.form), x, g.view.top+g.view.px(24))
+	g.text.Draw(screen, "F7 Keyboard   F8 Animation "+g.visibility.animationStatus(), x, g.view.top+g.view.px(47))
+
+	rect := g.view.locale
+	screen.SubImage(rect).(*ebiten.Image).Fill(paint.Dark().Palette.Action)
+	g.text.SetAlign(etxt.Center)
+	center := rect.Min.Add(rect.Size().Div(2))
+	g.text.Draw(screen, fmt.Sprintf("Locale %s  (F1)", g.locale), center.X, center.Y)
 }

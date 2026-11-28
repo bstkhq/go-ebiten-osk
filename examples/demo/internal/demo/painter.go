@@ -19,8 +19,9 @@ var (
 // customPainter belongs to the game. Its keyboard input is the same public state any
 // painter reads, while the shapes and labels here give it an appearance of its own.
 type customPainter struct {
-	text *etxt.Renderer
-	keys []osk.PlacedKey
+	text  *etxt.Renderer
+	keys  []osk.PlacedKey
+	scale float64
 }
 
 func (p *customPainter) Draw(dst *ebiten.Image, keyboard *osk.Keyboard) {
@@ -45,13 +46,13 @@ func (p *customPainter) Draw(dst *ebiten.Image, keyboard *osk.Keyboard) {
 }
 
 func (p *customPainter) drawKey(dst *ebiten.Image, key osk.PlacedKey) {
-	tile := key.Rect.Inset(5)
+	tile := key.Rect.Inset(int(math.Round(5 * p.scale)))
 	fill, label := customKey, customAccent
 	if key.State != osk.StateIdle {
 		fill, label = customAccent, customPanel
 	}
 	dst.SubImage(tile).(*ebiten.Image).Fill(fill)
-	line := image.Rect(tile.Min.X, tile.Max.Y-3, tile.Max.X, tile.Max.Y)
+	line := image.Rect(tile.Min.X, tile.Max.Y-int(math.Round(3*p.scale)), tile.Max.X, tile.Max.Y)
 	dst.SubImage(line).(*ebiten.Image).Fill(customAccent)
 
 	p.text.SetColor(label)

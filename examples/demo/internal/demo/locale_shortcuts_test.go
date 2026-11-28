@@ -57,6 +57,23 @@ func TestTheExampleSwitchesLocaleAndFormOnTheNumberPad(t *testing.T) {
 	})
 }
 
+func TestTheExampleSwitchesLocaleWithMouseAndTouch(t *testing.T) {
+	d := ebitenmcp.T(t)
+	d.Click(width-80, 40)
+	d.WithGame(func(ebitenGame ebiten.Game) {
+		checkVisibleStockLayout(t, ebitenGame.(*game), stockLocales[1], osk.Compact, osk.KindText, osk.ActionNext)
+	})
+
+	inject := d.Runtime().Injector()
+	inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: width - 80, Y: 40}})
+	d.Tick(4)
+	inject.SetTouches(nil)
+	d.Tick(1)
+	d.WithGame(func(ebitenGame ebiten.Game) {
+		checkVisibleStockLayout(t, ebitenGame.(*game), stockLocales[2], osk.Compact, osk.KindText, osk.ActionNext)
+	})
+}
+
 func checkVisibleStockLayout(t *testing.T, g *game, locale osk.Locale, form osk.Form, kind osk.Kind, action osk.FieldAction) {
 	t.Helper()
 	expected, err := osk.StockWithKind(locale, form, kind, action)

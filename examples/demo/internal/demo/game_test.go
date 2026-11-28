@@ -14,6 +14,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	ebiten.SetWindowSize(width, height)
 	ebitenmcp.RunTests(m, func() ebiten.Game {
 		g, err := newGame(false, nil)
 		if err != nil {

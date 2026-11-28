@@ -23,36 +23,33 @@ var fields = [...]struct {
 	{"Number", osk.KindNumber, osk.ActionDone},
 }
 
-func fieldRect(index int) image.Rectangle {
-	column := width / len(fields)
-	return image.Rect(index*column+16, 103, (index+1)*column-16, 157)
-}
-
-func (g *game) chooseField() error {
+func (g *game) handlePointer() error {
 	g.previousTouches, g.touches = g.touches, ebiten.AppendTouchIDs(g.previousTouches[:0])
 	for _, id := range g.touches {
 		if slices.Contains(g.previousTouches, id) {
 			continue
 		}
-		if index, ok := g.fieldAt(image.Pt(ebiten.TouchPosition(id))); ok {
-			return g.focus(index)
+		if handled, err := g.selectAt(image.Pt(ebiten.TouchPosition(id))); handled {
+			return err
 		}
 	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		if index, ok := g.fieldAt(image.Pt(ebiten.CursorPosition())); ok {
-			return g.focus(index)
-		}
+		_, err := g.selectAt(image.Pt(ebiten.CursorPosition()))
+		return err
 	}
 	return nil
 }
 
-func (g *game) fieldAt(point image.Point) (int, bool) {
-	for index := range fields {
-		if index != g.active && point.In(fieldRect(index)) {
-			return index, true
+func (g *game) selectAt(point image.Point) (bool, error) {
+	if point.In(g.view.locale) {
+		return true, g.cycleLocale()
+	}
+	for index, rect := range g.view.fields {
+		if index != g.active && point.In(rect) {
+			return true, g.focus(index)
 		}
 	}
-	return 0, false
+	return false, nil
 }
 
 func (g *game) focus(index int) error {
@@ -91,8 +88,9 @@ func (g *game) handleAction(action osk.FieldAction) error {
 func (g *game) drawFields(screen *ebiten.Image) {
 	g.text.SetAlign(etxt.Left | etxt.VertCenter)
 	for index, field := range fields {
-		rect := fieldRect(index)
-		ebitenutil.DebugPrintAt(screen, field.label, rect.Min.X, rect.Min.Y-19)
+		rect := g.view.fields[index]
+		g.text.SetSize(14 * g.view.scale)
+		g.text.Draw(screen, field.label, rect.Min.X, rect.Min.Y-g.view.px(12))
 		fill := color.RGBA{0x31, 0x36, 0x40, 0xff}
 		value := string(g.values[index])
 		if index == g.active {
@@ -100,8 +98,10 @@ func (g *game) drawFields(screen *ebiten.Image) {
 			value += "_"
 		}
 		screen.SubImage(rect).(*ebiten.Image).Fill(fill)
-		fieldImage := screen.SubImage(rect.Inset(8)).(*ebiten.Image)
-		g.text.Draw(fieldImage, value, rect.Min.X+8, rect.Min.Y+rect.Dy()/2)
+		padding := g.view.px(8)
+		fieldImage := screen.SubImage(rect.Inset(padding)).(*ebiten.Image)
+		g.text.SetSize(24 * g.view.scale)
+		g.text.Draw(fieldImage, value, rect.Min.X+padding, rect.Min.Y+rect.Dy()/2)
 	}
 	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Local submissions  %d", g.submissions), 16, 168)
 }
