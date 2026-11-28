@@ -146,16 +146,22 @@ func TestLocaleReleaseEchoWithAReusedTouchID(t *testing.T) {
 
 func TestTouchOutsideLocaleKeepsItsMouseEchoOutside(t *testing.T) {
 	d := ebitenmcp.T(t)
-	var x, y int
-	d.WithGame(func(ebitenGame ebiten.Game) {
-		r := ebitenGame.(*game).view.locale
-		x, y = r.Min.X, (r.Min.Y+r.Max.Y)/2
-	})
 	inject := d.Runtime().Injector()
-	inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: x - 1, Y: y}})
+	d.WithGame(func(current ebiten.Game) {
+		r := current.(*game).view.locale
+		x, y := r.Min.X, (r.Min.Y+r.Max.Y)/2
+		inject.MoveCursor(float64(x+1), float64(y))
+		inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: x - 1, Y: y}})
+	})
 	d.Tick(1)
-	inject.SetTouches(nil)
-	d.Click(float64(x+1), float64(y))
+	// Deliver the release and its mouse echo together on the next game update.
+	d.WithGame(func(ebiten.Game) {
+		inject.SetTouches(nil)
+		inject.MouseDown(ebiten.MouseButtonLeft)
+	})
+	d.Tick(1)
+	inject.MouseUp(ebiten.MouseButtonLeft)
+	d.Tick(1)
 	d.WithGame(func(ebitenGame ebiten.Game) {
 		if got := ebitenGame.(*game).locale; got != osk.EnUS {
 			t.Errorf("locale after a touch outside the button = %s, want %s", got, osk.EnUS)
