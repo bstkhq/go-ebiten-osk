@@ -1,6 +1,7 @@
 package demo
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -64,6 +65,7 @@ func TestTheExampleSwitchesLocaleWithMouseAndTouch(t *testing.T) {
 	d.WithGame(func(ebitenGame ebiten.Game) {
 		checkVisibleStockLayout(t, ebitenGame.(*game), stockLocales[(start+1)%len(stockLocales)], osk.Compact, osk.KindText, osk.ActionNext)
 	})
+	d.Tick(4)
 
 	inject := d.Runtime().Injector()
 	inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: width - 80, Y: 40}})
@@ -73,6 +75,38 @@ func TestTheExampleSwitchesLocaleWithMouseAndTouch(t *testing.T) {
 	d.WithGame(func(ebitenGame ebiten.Game) {
 		checkVisibleStockLayout(t, ebitenGame.(*game), stockLocales[(start+2)%len(stockLocales)], osk.Compact, osk.KindText, osk.ActionNext)
 	})
+}
+
+func TestTheExampleSwitchesLocaleOnceWhenTouchHasAMouseEcho(t *testing.T) {
+	for _, mouseFirst := range []bool{false, true} {
+		t.Run(fmt.Sprintf("mouse-first-%t", mouseFirst), func(t *testing.T) {
+			d := ebitenmcp.T(t)
+			start := slices.Index(stockLocales, osk.EnUS)
+			inject := d.Runtime().Injector()
+			d.Move(width-80, 40)
+			touch := func() { inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: width - 80, Y: 40}}) }
+			mouse := func() { inject.MouseDown(ebiten.MouseButtonLeft) }
+			if mouseFirst {
+				mouse()
+				d.Tick(1)
+				touch()
+			} else {
+				touch()
+				d.Tick(1)
+				mouse()
+			}
+			d.Tick(2)
+			inject.SetTouches(nil)
+			inject.MouseUp(ebiten.MouseButtonLeft)
+			d.Tick(1)
+			d.WithGame(func(ebitenGame ebiten.Game) {
+				g := ebitenGame.(*game)
+				if want := stockLocales[(start+1)%len(stockLocales)]; g.locale != want {
+					t.Errorf("mouse first = %t left locale %s, want %s", mouseFirst, g.locale, want)
+				}
+			})
+		})
+	}
 }
 
 func checkVisibleStockLayout(t *testing.T, g *game, locale osk.Locale, form osk.Form, kind osk.Kind, action osk.FieldAction) {

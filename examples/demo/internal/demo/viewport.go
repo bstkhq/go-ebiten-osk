@@ -24,9 +24,10 @@ func layoutViewport(w, h int) viewport {
 	}
 	columns := len(fields)
 	if h > w {
+		const portraitFormHeight = 354
 		columns = 1
-		v.scale = min(float64(w)/480, float64(boardTop)/326)
-		v.top = max(0, (boardTop-v.px(326))/2)
+		v.scale = min(float64(w)/480, float64(boardTop)/portraitFormHeight)
+		v.top = max(0, (boardTop-v.px(portraitFormHeight))/2)
 	}
 
 	v.locale = image.Rect(w-v.px(176), v.top+v.px(16), w-v.px(16), v.top+v.px(70))

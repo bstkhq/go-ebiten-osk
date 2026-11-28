@@ -12,12 +12,7 @@ import (
 	"github.com/bstkhq/go-ebiten-osk/paint"
 )
 
-const (
-	width, height = 960, 540
-
-	// boardTop is where the keyboard starts: it takes the lower part of the screen.
-	boardTop = 240
-)
+const width, height = 960, 540
 
 var (
 	background = color.RGBA{0x24, 0x27, 0x2d, 0xff}
@@ -32,6 +27,7 @@ type game struct {
 	look                     int
 	text                     *etxt.Renderer
 	view                     viewport
+	density                  float64
 	values                   [len(fields)][]rune
 	active                   int
 	actions                  []osk.FieldAction
@@ -40,6 +36,7 @@ type game struct {
 	form                     osk.Form
 	preferredForm            osk.Form
 	touches, previousTouches []ebiten.TouchID
+	lastLocaleTap            *localeTap
 	input                    typingInput
 	visibility               keyboardVisibility
 }
@@ -72,6 +69,7 @@ func (g *game) setup(useHook bool, openHook func() (*hook.Hook, error)) error {
 		painter:       paint.New(paint.Dark()),
 		custom:        customPainter{text: newText()},
 		text:          newText(),
+		density:       1,
 		locale:        osk.EnUS,
 		preferredForm: osk.Compact,
 		input:         input,
@@ -147,6 +145,8 @@ func (g *game) Draw(screen *ebiten.Image) {
 
 func (g *game) Layout(outsideWidth, outsideHeight int) (int, int) {
 	density := ebiten.Monitor().DeviceScaleFactor()
+	g.density = density
+	g.keyboard.SetPointerScale(density)
 	w := max(1, int(float64(outsideWidth)*density))
 	h := max(1, int(float64(outsideHeight)*density))
 	if g.view.screen != image.Pt(w, h) {

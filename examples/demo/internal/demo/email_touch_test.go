@@ -43,7 +43,8 @@ func TestSpanishTextAndEmailFromTouch(t *testing.T) {
 	for _, face := range []string{",", "Espacio"} {
 		key(face)
 	}
-	email := fieldRect(1)
+	var email image.Rectangle
+	d.WithGame(func(g ebiten.Game) { email = g.(*game).view.fields[1] })
 	touch(email.Min.Add(email.Size().Div(2)))
 	for _, face := range []string{"a", "123", "1", "ABC", "@", "b", ".", "e", "s", "Siguiente"} {
 		key(face)

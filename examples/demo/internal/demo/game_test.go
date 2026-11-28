@@ -3,6 +3,7 @@ package demo
 import (
 	"image"
 	"image/color"
+	"math"
 	"testing"
 	"time"
 
@@ -13,8 +14,12 @@ import (
 	"github.com/bstkhq/go-ebiten-osk/paint"
 )
 
+const boardTop = 240
+
 func TestMain(m *testing.M) {
-	ebiten.SetWindowSize(width, height)
+	// The fixture coordinates are in rendered pixels, including on scaled displays.
+	scale := ebiten.Monitor().DeviceScaleFactor()
+	ebiten.SetWindowSize(int(math.Ceil(width/scale)), int(math.Ceil(height/scale)))
 	ebitenmcp.RunTests(m, func() ebiten.Game {
 		g, err := newGame(false, nil)
 		if err != nil {

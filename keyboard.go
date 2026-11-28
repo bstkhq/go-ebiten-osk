@@ -146,7 +146,7 @@ func New(layout Layout, opts ...Option) (*Keyboard, error) {
 	}
 
 	if o.pointers == nil {
-		o.pointers = &screen{}
+		o.pointers = &screen{scale: 1}
 	}
 
 	if o.input == nil {

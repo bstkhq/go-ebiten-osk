@@ -7,13 +7,17 @@ const captures = process.env.DEMO_CAPTURES;
 // CSS-pixel targets in the visible fields, locale control and rightmost keys.
 const scenarios = [
   { name: "desktop-720p", width: 1280, height: 720, density: 1,
-    email: [448, 137, 107, 72], number: [875, 137, 107, 72], locale: [1045, 21, 213, 59], p: [1216, 370], three: [1067, 370], next: [1216, 670] },
+    email: [448, 137, 107, 72], number: [875, 137, 107, 72], locale: [1045, 21, 213, 59], submissions: [21, 220, 233, 28],
+    p: [1216, 370], three: [1067, 370], next: [1216, 670] },
   { name: "desktop-1080p", width: 1920, height: 1080, density: 1,
-    email: [672, 206, 160, 108], number: [1312, 206, 160, 108], locale: [1568, 32, 320, 88], p: [1824, 555], three: [1600, 555], next: [1824, 1005] },
+    email: [672, 206, 160, 108], number: [1312, 206, 160, 108], locale: [1568, 32, 320, 88], submissions: [32, 330, 350, 42],
+    p: [1824, 555], three: [1600, 555], next: [1824, 1005] },
   { name: "phone-portrait", width: 390, height: 844, density: 3, touch: true,
-    email: [13, 323, 65, 44], number: [13, 390, 65, 44], locale: [247, 186, 130, 36], p: [371, 639], three: [325, 639], next: [371, 815] },
+    email: [13, 312, 65, 44], number: [13, 378, 65, 44], locale: [247, 174, 130, 36], submissions: [13, 429, 142, 17],
+    p: [371, 639], three: [325, 639], next: [371, 815] },
   { name: "phone-landscape", width: 844, height: 390, density: 3, touch: true,
-    email: [293, 74, 58, 39], number: [574, 74, 58, 39], locale: [717, 12, 116, 32], p: [802, 200], three: [703, 200], next: [802, 363] },
+    email: [293, 74, 58, 39], number: [574, 74, 58, 39], locale: [717, 12, 116, 32], submissions: [12, 119, 126, 15],
+    p: [802, 200], three: [703, 200], next: [802, 363] },
 ];
 
 const cdp = process.env.DEMO_CHROMIUM_CDP;
@@ -24,13 +28,13 @@ const browser = cdp
 try {
   for (const scenario of scenarios) {
     await play(scenario);
-    console.log(`${scenario.name}: canvas, Email and Number typing, rightmost keys, locale switch, and Next action passed`);
+    console.log(`${scenario.name}: canvas, Email and Number typing, rightmost keys, locale switch, and local submission passed`);
   }
 } finally {
   await browser.close();
 }
 
-async function play({ name, width, height, density, touch, email, number, locale, p, three, next }) {
+async function play({ name, width, height, density, touch, email, number, locale, submissions, p, three, next }) {
   const page = await browser.newPage({
     viewport: { width, height },
     deviceScaleFactor: density,
@@ -50,7 +54,9 @@ async function play({ name, width, height, density, touch, email, number, locale
     const at = async (area) => PNG.sync.read(await page.screenshot({ clip: pixelRect(area), scale: "css" }));
     const tap = touch ? await touchInput(page) : (x, y) => page.mouse.click(x, y, { delay: 100 });
     const select = ([x, y, width, height]) => tap(x + width / 2, y + height / 2);
-    const typed = await typeOnScreen(page, () => at(number), () => select(number), () => tap(...three), "3");
+    // A quick 20 CSS-pixel slide inside the same key must still type just once at DPR 3.
+    const slide = name === "phone-landscape" ? 20 : 0;
+    const typed = await typeOnScreen(page, () => at(number), () => select(number), () => tap(...three, slide), "3");
 
     const originalLocale = await at(locale);
     await select(locale);
@@ -59,12 +65,16 @@ async function play({ name, width, height, density, touch, email, number, locale
 
     // Email switches to the full alphabetic keyboard, whose P key reaches the right edge.
     const emailValue = await typeOnScreen(page, () => at(email), () => select(email), () => tap(...p), "p");
-    if (captures) await page.screenshot({ path: `${captures}/${name}.png` });
 
     await tap(...next);
     await waitForFrame("Next selects Number and preserves its value", async () => (await at(number)).data.equals(typed.data));
+    const beforeSubmit = await at(submissions);
+    await tap(three[0], next[1]); // Done is in the bottom-right cell on the number pad.
+    await waitForFrame("the local submission counter after Done", async () => !(await at(submissions)).data.equals(beforeSubmit.data));
+    assert.deepEqual((await at(number)).data, typed.data, "Done preserves the active Number field and value");
     await select(email);
     await waitForFrame("Email retains its value after Next", async () => (await at(email)).data.equals(emailValue.data));
+    if (captures) await page.screenshot({ path: `${captures}/${name}.png` });
 
     if (name === "phone-portrait") {
       // Rotate the same page, then type in the field again without reloading.
@@ -123,10 +133,14 @@ async function typeOnScreen(page, read, select, tap, key) {
 
 async function touchInput(page) {
   const session = await page.context().newCDPSession(page);
-  return async (x, y) => {
+  return async (x, y, slide = 0) => {
     // A finger stays down across game ticks. Dispatch real browser touch events.
     await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     await page.waitForTimeout(100);
+    if (slide) {
+      await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + slide, y }] });
+      await page.waitForTimeout(100);
+    }
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
 }

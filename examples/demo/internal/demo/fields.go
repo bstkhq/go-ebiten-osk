@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"slices"
 
 	osk "github.com/bstkhq/go-ebiten-osk"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/tinne26/etxt"
 )
@@ -29,20 +29,20 @@ func (g *game) handlePointer() error {
 		if slices.Contains(g.previousTouches, id) {
 			continue
 		}
-		if handled, err := g.selectAt(image.Pt(ebiten.TouchPosition(id))); handled {
+		if handled, err := g.selectAt(image.Pt(ebiten.TouchPosition(id)), false); handled {
 			return err
 		}
 	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		_, err := g.selectAt(image.Pt(ebiten.CursorPosition()))
+		_, err := g.selectAt(image.Pt(ebiten.CursorPosition()), true)
 		return err
 	}
 	return nil
 }
 
-func (g *game) selectAt(point image.Point) (bool, error) {
+func (g *game) selectAt(point image.Point, mouse bool) (bool, error) {
 	if point.In(g.view.locale) {
-		return true, g.cycleLocale()
+		return true, g.tapLocale(point, mouse)
 	}
 	for index, rect := range g.view.fields {
 		if index != g.active && point.In(rect) {
@@ -50,6 +50,25 @@ func (g *game) selectAt(point image.Point) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+type localeTap struct {
+	at    image.Point
+	tick  int64
+	mouse bool
+}
+
+func (g *game) tapLocale(at image.Point, mouse bool) error {
+	tick := ebiten.Tick()
+	// A touchscreen can report one landing as both a touch and a mouse click.
+	if last := g.lastLocaleTap; last != nil && last.mouse != mouse && tick-last.tick <= 3 {
+		delta := at.Sub(last.at)
+		if math.Hypot(float64(delta.X), float64(delta.Y)) <= 12*g.density {
+			return nil
+		}
+	}
+	g.lastLocaleTap = &localeTap{at: at, tick: tick, mouse: mouse}
+	return g.cycleLocale()
 }
 
 func (g *game) focus(index int) error {
@@ -103,5 +122,7 @@ func (g *game) drawFields(screen *ebiten.Image) {
 		g.text.SetSize(24 * g.view.scale)
 		g.text.Draw(fieldImage, value, rect.Min.X+padding, rect.Min.Y+rect.Dy()/2)
 	}
-	ebitenutil.DebugPrintAt(screen, fmt.Sprintf("Local submissions  %d", g.submissions), 16, 168)
+	g.text.SetSize(14 * g.view.scale)
+	y := g.view.fields[len(fields)-1].Max.Y + g.view.px(18)
+	g.text.Draw(screen, fmt.Sprintf("Local submissions  %d", g.submissions), g.view.px(16), y)
 }
