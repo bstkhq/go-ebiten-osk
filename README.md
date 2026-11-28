@@ -4,7 +4,7 @@ An on-screen keyboard for [Ebitengine](https://ebitengine.org) games. Draw it in
 your game and read touch, mouse, and physical keyboard input through the same
 keyboard-reading functions.
 
-**[Play the keyboard demo in your browser](https://bstkhq.github.io/go-ebiten-osk/)**. Select a field to type, or tap **Locale** to change the language.
+**[Play the keyboard demo in your browser](https://bstkhq.github.io/go-ebiten-osk/)**. Select a field, then type with the on-screen keys. Use **Locale** to cycle through the stock layouts.
 
 ## Features
 
