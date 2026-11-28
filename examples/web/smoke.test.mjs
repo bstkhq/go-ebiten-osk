@@ -7,13 +7,13 @@ const captures = process.env.DEMO_CAPTURES;
 // CSS-pixel targets in the visible fields, locale control and rightmost keys.
 const scenarios = [
   { name: "desktop-720p", width: 1280, height: 720, density: 1,
-    email: [448, 137, 107, 72], number: [875, 137, 107, 72], locale: [1045, 21, 213, 59], p: [1216, 370], three: [1067, 370] },
+    email: [448, 137, 107, 72], number: [875, 137, 107, 72], locale: [1045, 21, 213, 59], p: [1216, 370], three: [1067, 370], next: [1216, 670] },
   { name: "desktop-1080p", width: 1920, height: 1080, density: 1,
-    email: [672, 206, 160, 108], number: [1312, 206, 160, 108], locale: [1568, 32, 320, 88], p: [1824, 555], three: [1600, 555] },
+    email: [672, 206, 160, 108], number: [1312, 206, 160, 108], locale: [1568, 32, 320, 88], p: [1824, 555], three: [1600, 555], next: [1824, 1005] },
   { name: "phone-portrait", width: 390, height: 844, density: 3, touch: true,
-    email: [13, 323, 65, 44], number: [13, 390, 65, 44], locale: [247, 186, 130, 36], p: [371, 639], three: [325, 639] },
+    email: [13, 323, 65, 44], number: [13, 390, 65, 44], locale: [247, 186, 130, 36], p: [371, 639], three: [325, 639], next: [371, 815] },
   { name: "phone-landscape", width: 844, height: 390, density: 3, touch: true,
-    email: [293, 74, 58, 39], number: [574, 74, 58, 39], locale: [717, 12, 116, 32], p: [802, 200], three: [703, 200] },
+    email: [293, 74, 58, 39], number: [574, 74, 58, 39], locale: [717, 12, 116, 32], p: [802, 200], three: [703, 200], next: [802, 363] },
 ];
 
 const cdp = process.env.DEMO_CHROMIUM_CDP;
@@ -24,13 +24,13 @@ const browser = cdp
 try {
   for (const scenario of scenarios) {
     await play(scenario);
-    console.log(`${scenario.name}: canvas, Email and Number typing, rightmost keys, and locale switch passed`);
+    console.log(`${scenario.name}: canvas, Email and Number typing, rightmost keys, locale switch, and Next action passed`);
   }
 } finally {
   await browser.close();
 }
 
-async function play({ name, width, height, density, touch, email, number, locale, p, three }) {
+async function play({ name, width, height, density, touch, email, number, locale, p, three, next }) {
   const page = await browser.newPage({
     viewport: { width, height },
     deviceScaleFactor: density,
@@ -58,8 +58,13 @@ async function play({ name, width, height, density, touch, email, number, locale
     assert.deepEqual((await at(number)).data, typed.data, "locale switch preserves active field and value");
 
     // Email switches to the full alphabetic keyboard, whose P key reaches the right edge.
-    await typeOnScreen(page, () => at(email), () => select(email), () => tap(...p), "p");
+    const emailValue = await typeOnScreen(page, () => at(email), () => select(email), () => tap(...p), "p");
     if (captures) await page.screenshot({ path: `${captures}/${name}.png` });
+
+    await tap(...next);
+    await waitForFrame("Next selects Number and preserves its value", async () => (await at(number)).data.equals(typed.data));
+    await select(email);
+    await waitForFrame("Email retains its value after Next", async () => (await at(email)).data.equals(emailValue.data));
 
     if (name === "phone-portrait") {
       // Rotate the same page, then type in the field again without reloading.
