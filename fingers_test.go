@@ -51,7 +51,7 @@ func TestEraseRepeatsWithFreshEdgesWhileTwoFingersHoldIt(t *testing.T) {
 
 func TestTakenPointersFollowTheLandingEvenInTheMargin(t *testing.T) {
 	b := compactBoard(t)
-	b.touchAt(1, 1, 250) // Left of the centred second row, inside the board.
+	b.touchAt(1, 999, 250) // Right of the last key on the second row, inside the board.
 	b.touchAt(2, 1, 99)
 	b.touch(t, 3, "Q")
 	b.Update()

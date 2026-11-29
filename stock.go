@@ -63,56 +63,23 @@ var stock = map[Locale]struct {
 const (
 	letters = "letters"
 	digits  = "digits"
-
-	stockRowWidth = 10
 )
 
 func compactEnUS() Layout {
-	space := Key{Do: Type(" "), Label: "Space", Weight: 5}
-	erase := Key{Do: Erase(), Label: "Delete", Weight: 3}
-
-	return Layout{
-		Positions: positionsEnUS(),
-		Layers: []Layer{
-			compactLayer(letters, [3]string{"QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"},
-				layerSwitch(digits, "123"), space, erase),
-			compactLayer(digits, [3]string{"1234567890", ".,-_'?!@:/", "`=[]\\;()&\""},
-				layerSwitch(letters, "ABC"), space, erase),
-		},
-	}
+	return american.compact(positionsEnUS())
 }
 
-func compactEsES() Layout {
-	locale := spanish
-	locale.symbolRows = [3]string{"1234567890", ",-_'¿?¡!@", "`+´:;()/º<"}
-	return locale.compactWithWidths(positionsEsES(), 4, 2)
-}
-
-// compactLayer puts the controls under three rows of characters.
-func compactLayer(name string, rows [3]string, controls ...Key) Layer {
-	return Layer{Name: name, Rows: [][]Key{
-		characters(rows[0], stockRowWidth), characters(rows[1], stockRowWidth),
-		characters(rows[2], stockRowWidth), controls,
-	}}
-}
+func compactEsES() Layout { return spanish.compact(positionsEsES()) }
 
 func layerSwitch(name, label string) Key {
-	return Key{Do: SwitchLayer(name), Label: label, Weight: 2}
+	return Key{Do: SwitchLayer(name), Label: label, Weight: stockControlWidth}
 }
 
-// characters shares the available width equally when a stock row has more
-// characters than can fit at full width.
-func characters(row string, width float64) []Key {
+func characters(row string) []Key {
 	keys := make([]Key, 0, len(row))
 
 	for _, character := range row {
 		keys = append(keys, Key{Do: Type(string(character))})
-	}
-
-	if float64(len(keys)) > width {
-		for i := range keys {
-			keys[i].Weight = width / float64(len(keys))
-		}
 	}
 
 	return keys

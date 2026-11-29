@@ -7,7 +7,8 @@ const EnGB Locale = "en-GB"
 
 var enGB = fullLocale{
 	letterRows:   [3]string{"qwertyuiop", "asdfghjkl", "zxcvbnm"},
-	symbolRows:   [3]string{"1234567890", ",-_'?!@:/&£", "`=[]\\;()\"#"},
+	symbolRows:   [3]string{"1234567890", ",-_'?!@:/£", "=[]\\;()\"#&"},
+	variants:     map[rune]string{'\'': "`"},
 	space:        "Space",
 	shift:        "Shift",
 	erase:        "Backspace",

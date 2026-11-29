@@ -45,8 +45,9 @@ func TestStockPickersKeepEachLocalesRepertoireAndPositions(t *testing.T) {
 	}{
 		{osk.EsES, "Mayús", []string{"aá", "eé", "ií", "oó", "uúü", "cç"},
 			map[rune]ebiten.Key{'ç': ebiten.KeyBackslash, 'Ç': ebiten.KeyBackslash}},
-		{osk.CaES, "Majús", []string{"aà", "eèé", "iíï", "oòó", "uúü"}, nil},
+		{osk.CaES, "Majús", []string{"aà", "eèé", "iíï", "oòó", "uúü", "nñ"}, map[rune]ebiten.Key{'ñ': ebiten.KeySemicolon, 'Ñ': ebiten.KeySemicolon}},
 		{osk.FrFR, "Maj", []string{"aàâ", "cç", "eéèêë", "iîï", "oôœ", "uùû"}, localeCases[0].positions},
+		{osk.DeDE, "Umschalt", []string{"aä", "uü"}, germanPositions},
 		{osk.ItIT, "Maiusc", []string{"aà", "eèé", "iì", "oò", "uù"}, italianPositions},
 		{osk.PtPT, "Maiús", []string{"aáàâã", "eéê", "ií", "oóôõ", "uú"}, nil},
 	} {
@@ -229,5 +230,13 @@ func TestSlidingOffBeforeThePickerFreesTheLetterForAnotherTap(t *testing.T) {
 	b.Update()
 	if got := b.typed(); got != "" {
 		t.Errorf("the abandoned finger typed %q", got)
+	}
+}
+
+func TestBritishSymbolsOfferTheBacktickOnApostrophe(t *testing.T) {
+	for _, form := range []osk.Form{osk.Compact, osk.Full} {
+		b := newKindBoard(t, osk.EnGB, form, osk.KindText, osk.ActionEnter)
+		switchLayer(t, b, "123")
+		checkVariantGroup(t, b, "'`", britishPositions)
 	}
 }

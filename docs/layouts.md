@@ -7,9 +7,9 @@ locale and form. Compact US English (`osk.EnUS`) and Spanish (`osk.EsES`)
 both have uppercase letters, a `123` layer with digits and punctuation, and
 an `ABC` switch back to letters.
 
-British English (`osk.EnGB`) includes £ on its symbols layer. German
-(`osk.DeDE`) puts Ä, Ö, Ü and ß on its QWERTZ letters layer. Italian
-(`osk.ItIT`) has QWERTY letters. Compact Italian shows capitals, and full
+British English (`osk.EnGB`) includes £ on its symbols layer. Hold the apostrophe
+for a backtick. German (`osk.DeDE`) uses QWERTZ with direct Ö and ß keys.
+Hold A or U for Ä or Ü. Italian (`osk.ItIT`) has QWERTY letters. Compact Italian shows capitals, and full
 Italian switches case with Shift.
 
 French (`osk.FrFR`, traditional AZERTY), Portuguese (`osk.PtPT`), and Catalan
@@ -21,11 +21,11 @@ the default boards in [xkeyboard-config](https://xkeyboard-config.freedesktop.or
 
 ## Accent picker
 
-Spanish, French, Portuguese, Catalan, and Italian offer accented letters in a
+Spanish, French, German, Portuguese, Catalan, and Italian offer accented letters in a
 picker in both forms. Tap for the base letter. To choose a variant, hold the
 base key for about half a second, slide to the variant, and release. Release
 outside the picker to cancel. The picker follows Shift and caps lock in the
-full form. Catalan's middle dot (·) has its own key on the letters layer.
+full form. Catalan keeps Ç and the middle dot (·) on the letters layer. Hold N for Ñ.
 
 ## Custom layouts
 
@@ -76,10 +76,10 @@ letters layer, Text has a comma immediately to the left of Space and Email
 has **@** in the same slot. The period stays on the right. Space spans four
 letter slots, and `123`, Shift, erase and the field action span one and a half
 slots each. Extra symbols sit beside Space on the digits and symbols layer
-to keep erase at the same width. Short rows leave space around keys.
-German uses eleven slots across the letters layer, while Catalan and
-British English center ten-slot rows on an eleven-slot grid to fit longer
-rows elsewhere.
+to keep erase at the same width. Both forms use four rows of ten slots across all stock locales.
+At the same viewport size, switching locale or focusing an Email field keeps
+the same key dimensions, row origins and Space bounds. Short letter rows leave
+their unused slots at the right so that the other letters stay in place.
 
 Compact email uses the compact text layout.
 `osk.KindNumber` gives both forms a localized pad with ten digits, erase, and

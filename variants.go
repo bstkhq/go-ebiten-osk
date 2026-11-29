@@ -7,7 +7,7 @@ import (
 
 const variantDelay = 500 * time.Millisecond
 
-// A variantHold owns a deferred letter until its pointer lifts.
+// A variantHold owns a deferred character until its pointer lifts.
 type variantHold struct {
 	id    PointerID
 	key   *keyState

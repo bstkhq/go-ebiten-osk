@@ -42,3 +42,14 @@ func TestInvalidRowGapsAreRejected(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomWeightsScaleToPixelsWithoutOverflow(t *testing.T) {
+	weight := math.MaxFloat64 / 2
+	row := []osk.Key{{Do: osk.Type("a"), Weight: weight}, {Do: osk.Type("b"), Weight: weight}}
+	b := newBoard(t, osk.Layout{Layers: []osk.Layer{{Rows: [][]osk.Key{row}}}})
+	b.SetRect(image.Rect(5, 0, 205, 60))
+	left, right := b.key(t, "a").Rect, b.key(t, "b").Rect
+	if left != image.Rect(5, 0, 105, 60) || right != image.Rect(105, 0, 205, 60) {
+		t.Errorf("equal custom weights placed at %v and %v", left, right)
+	}
+}

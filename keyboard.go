@@ -243,7 +243,7 @@ func (k *Keyboard) PointerTaken(id PointerID) bool {
 	return k.updated == k.input.tick() && k.landed[id].taken
 }
 
-// Update takes in the pointers of this tick. Ordinary keys act on contact. Stock letters
+// Update takes in the pointers of this tick. Ordinary keys act on contact. Stock keys
 // with variants wait for release or the next key press, allowing time to select a variant.
 //
 // Call it once every tick, shown or hidden, before reading the input: an input answers for a
@@ -500,19 +500,29 @@ func (k *Keyboard) place() {
 		heaviest = math.Max(heaviest, row.weight)
 	}
 
-	unit := float64(k.rect.Dx()) / heaviest
+	// Round each boundary once from its slot offset. Adding rounded or
+	// scaled key widths can put the same column on different pixels.
+	width := float64(k.rect.Dx())
+	column := func(offset float64) int {
+		pixels := offset * width / heaviest
+		if math.IsInf(pixels, 0) {
+			// A custom layout can use finite weights near MaxFloat64.
+			pixels = (offset / heaviest) * width
+		}
+		return int(math.Round(float64(k.rect.Min.X) + pixels))
+	}
 
 	for i, row := range rows {
 		top := k.rect.Min.Y + k.rect.Dy()*i/len(rows)
 		bottom := k.rect.Min.Y + k.rect.Dy()*(i+1)/len(rows)
-		left := float64(k.rect.Min.X) + (heaviest-row.weight)*unit/2
+		left := (heaviest - row.weight) / 2
 
 		for j := range row.keys {
 			key := &row.keys[j]
-			left += key.leadingGap * unit
-			right := left + key.weight()*unit
+			left += key.leadingGap
+			right := left + key.weight()
 
-			key.Rect = image.Rect(int(math.Round(left)), top, int(math.Round(right)), bottom)
+			key.Rect = image.Rect(column(left), top, column(right), bottom)
 
 			left = right
 		}
