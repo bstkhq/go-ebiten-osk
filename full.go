@@ -92,9 +92,11 @@ func (locale fullLocale) letterGrid(form Form, kind Kind) stockGrid {
 	} else {
 		grid[2].put(0, Key{Do: Shift(), Label: locale.shift, Icon: IconShift, Weight: stockControlWidth})
 	}
-	grid[0].put(0, characters(rows[0])...)
-	grid[1].put(0, characters(rows[1])...)
-	grid[2].put(stockControlWidth, characters(rows[2])...)
+	for i, row := range rows {
+		keys := characters(row)
+		start := (stockRowWidth - float64(len(keys))) / 2
+		grid[i].put(start, keys...)
+	}
 	grid[3].put(0, layerSwitch(digits, "123"))
 	grid[3].put(stockControlWidth, characters(locale.direct)...)
 	if form == Full {

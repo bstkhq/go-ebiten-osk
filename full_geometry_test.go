@@ -163,7 +163,7 @@ func TestFullSpanishEnterShowsTheReturnIcon(t *testing.T) {
 
 func TestSwitchingStockLayoutsKeepsTheSameSlots(t *testing.T) {
 	b := compactBoard(t)
-	for _, width := range []int{960, 497, 338, 642, 646, 1282} {
+	for _, width := range []int{960, 497, 338, 642, 646, 650, 1282} {
 		rect := image.Rect(7, 3, 7+width, 242)
 		var referenceSpace image.Rectangle
 		b.SetRect(rect)
@@ -179,9 +179,9 @@ func TestSwitchingStockLayoutsKeepsTheSameSlots(t *testing.T) {
 							t.Fatal(err)
 						}
 						b.Update()
-						checkStockSlots(t, b, 1.5, &referenceSpace)
+						checkStockSlots(t, b, true, &referenceSpace)
 						switchLayer(t, b, "123")
-						checkStockSlots(t, b, 0, &referenceSpace)
+						checkStockSlots(t, b, false, &referenceSpace)
 					})
 				}
 			}
@@ -189,12 +189,12 @@ func TestSwitchingStockLayoutsKeepsTheSameSlots(t *testing.T) {
 	}
 }
 
-func checkStockSlots(t *testing.T, b board, thirdRowStart float64, referenceSpace *image.Rectangle) {
+func checkStockSlots(t *testing.T, b board, letters bool, referenceSpace *image.Rectangle) {
 	t.Helper()
 	rect := b.Rect()
 	pitch := float64(rect.Dx()) / 10
 	column := func(n float64) int { return rect.Min.X + int(math.Round(n*float64(rect.Dx())/10)) }
-	rowStarts := []float64{0, 0, thirdRowStart}
+	var rows [3][]osk.PlacedKey
 	keys := b.AppendKeys(nil)
 	for _, key := range keys {
 		// Identify the nearest half-slot, then check both edges against the
@@ -204,21 +204,31 @@ func checkStockSlots(t *testing.T, b board, thirdRowStart float64, referenceSpac
 		if key.Rect.Min.X != column(start) || key.Rect.Max.X != column(start+stockWidth(key)) {
 			t.Errorf("%q at %v, want x=%d..%d", key.Face(), key.Rect, column(start), column(start+stockWidth(key)))
 		}
-		if len(rowStarts) == 0 || key.Role() != osk.RoleCharacter {
-			continue
+		if key.Role() == osk.RoleCharacter {
+			for i := range rows {
+				if key.Rect.Min.Y == rect.Min.Y+i*rect.Dy()/4 {
+					rows[i] = append(rows[i], key)
+				}
+			}
 		}
-		row := 3 - len(rowStarts)
-		top := rect.Min.Y + row*rect.Dy()/4
-		if key.Rect.Min.Y != top {
-			continue
-		}
-		if key.Rect.Min.X != column(rowStarts[0]) {
-			t.Errorf("row %d begins at %d, want %d", row, key.Rect.Min.X, column(rowStarts[0]))
-		}
-		rowStarts = rowStarts[1:]
 	}
-	if len(rowStarts) != 0 || len(keys) < 10 || keys[9].Rect.Max.X != rect.Max.X || keys[9].Rect.Min.Y != rect.Min.Y {
-		t.Fatal("want ten keys across the top and three character rows")
+	if len(rows[0]) != 10 {
+		t.Errorf("top row has %d keys, want ten", len(rows[0]))
+	}
+	for i, row := range rows {
+		if len(row) == 0 {
+			t.Fatalf("row %d is missing characters", i+1)
+		}
+		start := 0.0
+		if letters {
+			start = float64(10-len(row)) / 2
+		}
+		for j, key := range row {
+			slot := start + float64(j)
+			if key.Rect.Min.X != column(slot) || key.Rect.Max.X != column(slot+1) {
+				t.Errorf("row %d key %q occupies %v, want x=%d..%d", i+1, key.Face(), key.Rect, column(slot), column(slot+1))
+			}
+		}
 	}
 	space := roleKey(t, b, osk.RoleSpace)
 	if referenceSpace.Empty() {
@@ -229,5 +239,29 @@ func checkStockSlots(t *testing.T, b board, thirdRowStart float64, referenceSpac
 	}
 	if space.Min.X != column(3.5) || space.Max.X != column(7.5) {
 		t.Errorf("space at %v, want x=%d..%d", space, column(3.5), column(7.5))
+	}
+}
+
+func TestTouchingTheMarginsOfShortLetterRows(t *testing.T) {
+	for _, test := range []struct {
+		locale osk.Locale
+		face   string
+		slots  [2]float64
+	}{
+		{osk.EnUS, "a", [2]float64{0.25, 9.75}},
+		{osk.FrFR, "w", [2]float64{1.75, 8.25}},
+	} {
+		b := newKindBoard(t, test.locale, osk.Full, osk.KindEmail, osk.ActionNext)
+		b.SetRect(image.Rect(0, 0, 650, 400))
+		row := b.key(t, test.face).Rect
+		for _, slot := range test.slots {
+			b.touchAt(1, int(slot*65), row.Min.Y+row.Dy()/2)
+			b.Update()
+			if events := b.AppendEvents(nil); len(events) != 0 || !b.PointerTaken(1) {
+				t.Errorf("%s margin at slot %g gave events %v and taken %t", test.locale, slot, events, b.PointerTaken(1))
+			}
+			b.lift(1)
+			b.Update()
+		}
 	}
 }
