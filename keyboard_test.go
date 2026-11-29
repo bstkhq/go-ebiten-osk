@@ -154,8 +154,8 @@ func TestTheCompactBoardFillsItsRectangle(t *testing.T) {
 	rows := map[string]image.Rectangle{
 		"Q":      image.Rect(0, 100, 100, 200),
 		"P":      image.Rect(900, 100, 1000, 200),
-		"A":      image.Rect(0, 200, 100, 300),
-		"L":      image.Rect(800, 200, 900, 300),
+		"A":      image.Rect(50, 200, 150, 300),
+		"L":      image.Rect(850, 200, 950, 300),
 		"Z":      image.Rect(150, 300, 250, 400),
 		"M":      image.Rect(750, 300, 850, 400),
 		"123":    image.Rect(0, 400, 150, 500),

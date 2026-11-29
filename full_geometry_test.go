@@ -179,9 +179,9 @@ func TestSwitchingStockLayoutsKeepsTheSameSlots(t *testing.T) {
 							t.Fatal(err)
 						}
 						b.Update()
-						checkStockSlots(t, b, 1.5, &referenceSpace)
+						checkStockSlots(t, b, true, &referenceSpace)
 						switchLayer(t, b, "123")
-						checkStockSlots(t, b, 0, &referenceSpace)
+						checkStockSlots(t, b, false, &referenceSpace)
 					})
 				}
 			}
@@ -189,12 +189,12 @@ func TestSwitchingStockLayoutsKeepsTheSameSlots(t *testing.T) {
 	}
 }
 
-func checkStockSlots(t *testing.T, b board, thirdRowStart float64, referenceSpace *image.Rectangle) {
+func checkStockSlots(t *testing.T, b board, letters bool, referenceSpace *image.Rectangle) {
 	t.Helper()
 	rect := b.Rect()
 	pitch := float64(rect.Dx()) / 10
 	column := func(n float64) int { return rect.Min.X + int(math.Round(n*float64(rect.Dx())/10)) }
-	rowStarts := []float64{0, 0, thirdRowStart}
+	var rows [3]image.Rectangle
 	keys := b.AppendKeys(nil)
 	for _, key := range keys {
 		// Identify the nearest half-slot, then check both edges against the
@@ -204,21 +204,28 @@ func checkStockSlots(t *testing.T, b board, thirdRowStart float64, referenceSpac
 		if key.Rect.Min.X != column(start) || key.Rect.Max.X != column(start+stockWidth(key)) {
 			t.Errorf("%q at %v, want x=%d..%d", key.Face(), key.Rect, column(start), column(start+stockWidth(key)))
 		}
-		if len(rowStarts) == 0 || key.Role() != osk.RoleCharacter {
-			continue
+		if key.Role() == osk.RoleCharacter {
+			for i := range rows {
+				if key.Rect.Min.Y == rect.Min.Y+i*rect.Dy()/4 {
+					rows[i] = rows[i].Union(key.Rect)
+				}
+			}
 		}
-		row := 3 - len(rowStarts)
-		top := rect.Min.Y + row*rect.Dy()/4
-		if key.Rect.Min.Y != top {
-			continue
-		}
-		if key.Rect.Min.X != column(rowStarts[0]) {
-			t.Errorf("row %d begins at %d, want %d", row, key.Rect.Min.X, column(rowStarts[0]))
-		}
-		rowStarts = rowStarts[1:]
 	}
-	if len(rowStarts) != 0 || len(keys) < 10 || keys[9].Rect.Max.X != rect.Max.X || keys[9].Rect.Min.Y != rect.Min.Y {
-		t.Fatal("want ten keys across the top and three character rows")
+	if rows[0].Dx() != rect.Dx() {
+		t.Errorf("top row occupies %v, want full board width %d", rows[0], rect.Dx())
+	}
+	for i, row := range rows {
+		if row.Empty() {
+			t.Fatalf("row %d is missing characters", i)
+		}
+		left, right := row.Min.X-rect.Min.X, rect.Max.X-row.Max.X
+		if letters && (left-right > 1 || right-left > 1) {
+			t.Errorf("letter row %d has margins %d and %d px, want equal within one pixel", i+1, left, right)
+		}
+		if !letters && left != 0 {
+			t.Errorf("symbol row %d starts %d px from the edge", i+1, left)
+		}
 	}
 	space := roleKey(t, b, osk.RoleSpace)
 	if referenceSpace.Empty() {
