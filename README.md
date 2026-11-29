@@ -80,6 +80,18 @@ the different layouts.
 
 ## Documentation
 
+The public demo runs in WebAssembly with the input copy. Native Linux tests
+also run the optional hook in a game. The library has been cross-compiled for
+Android/arm64.
+
+| Ebitengine | Optional hook |
+| --- | --- |
+| 2.9.x releases | Verified in CI on 2.9.9, the module default. |
+| 2.10.0–2.10.6 | Verified on all seven releases. CI exercises the first and latest in this range. |
+
+Importing the hook links it to Ebitengine’s internal input snapshot. Use the
+input copy on its own for games that read keyboard input through this library.
+
 - [Input, pointer ownership, and the optional Ebitengine hook](docs/input.md)
 - [Stock locales, custom layouts, and field actions](docs/layouts.md)
 - [Themes, custom painters, and show/hide animation](docs/appearance.md)

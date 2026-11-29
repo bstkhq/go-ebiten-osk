@@ -68,8 +68,10 @@ At the default scale of 1, the distances above are in logical pixels. If
 Use `github.com/bstkhq/go-ebiten-osk/hook` for code that already reads
 `ebiten` and `inpututil` directly, such as a toolkit you cannot change.
 It writes keys and characters into Ebitengine's internal input snapshot.
-The hook targets Ebitengine 2.9.x releases and is tested against v2.9.9.
-Each engine minor version needs its own verification.
+The hook accepts Ebitengine 2.9.x releases and v2.10.0 through v2.10.6. It
+checks the linked module version before probing the snapshot. Replacements,
+prereleases, and unverified 2.10 patches or later series return an error.
+The module defaults to v2.9.9.
 
 During setup, call `hook.New()` and pass the resulting hook's `Option()` to
 `osk.New`. If `hook.New()` returns an error, omit that option to use the input
