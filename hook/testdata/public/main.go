@@ -20,7 +20,11 @@ type game struct {
 }
 
 func (g *game) AppendPointers(pointers []osk.Pointer) []osk.Pointer {
-	if g.tick <= 1 {
+	if g.tick < 0 {
+		for i := range 3 {
+			pointers = append(pointers, osk.Pointer{ID: osk.PointerID(10 + i), X: 100 + 200*i, Y: 20, Landed: true})
+		}
+	} else if g.tick <= 1 {
 		pointers = append(pointers, osk.Pointer{ID: 1, X: 20, Y: 20, Landed: g.tick == 0})
 	} else if g.tick == 3 {
 		pointers = append(pointers, osk.Pointer{ID: 2, X: 20, Y: 20, Landed: true, Lifted: true})
@@ -31,6 +35,24 @@ func (g *game) AppendPointers(pointers []osk.Pointer) []osk.Pointer {
 func (g *game) Update() error {
 	g.keyboard.Update()
 	g.hook.Update()
+
+	if g.tick < 0 {
+		// Occupy the first three probe candidates so the constructor tests a modifier.
+		for _, key := range []ebiten.Key{ebiten.KeyTab, ebiten.KeySpace, ebiten.KeySlash} {
+			if !ebiten.IsKeyPressed(key) {
+				return fmt.Errorf("startup fixture did not hold %s", key)
+			}
+		}
+		if _, err := hook.New(); err != nil {
+			return err
+		}
+		layout, err := osk.Stock(osk.EnUS, osk.Compact)
+		if err != nil {
+			return err
+		}
+		g.tick++
+		return g.keyboard.SetLayout(layout)
+	}
 
 	const q = ebiten.KeyQ
 	type reading struct {
@@ -70,11 +92,13 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	layout, err := osk.Stock(osk.EnUS, osk.Compact)
-	if err != nil {
-		return err
+	layout := osk.Layout{
+		Positions: osk.Positions{'\t': ebiten.KeyTab, ' ': ebiten.KeySpace, '/': ebiten.KeySlash},
+		Layers: []osk.Layer{{Rows: [][]osk.Key{{
+			{Do: osk.Type("\t"), Label: "Tab"}, {Do: osk.Type(" ")}, {Do: osk.Type("/")},
+		}}}},
 	}
-	g := &game{hook: h}
+	g := &game{hook: h, tick: -1}
 	g.keyboard, err = osk.New(layout, h.Option(), osk.WithPointers(g))
 	if err != nil {
 		return err
