@@ -55,7 +55,7 @@ func engineVersion(info *debug.BuildInfo) string {
 
 func newHook(version string) (*Hook, error) {
 	if !supportedVersion(version) {
-		return nil, fmt.Errorf("input hook supports Ebitengine v2.9.x releases, found %q", version)
+		return nil, fmt.Errorf("input hook supports Ebitengine v2.9.x and v2.10.0 through v2.10.6 releases, found %q", version)
 	}
 	if err := backend.verify(); err != nil {
 		return nil, fmt.Errorf("input hook self-check for Ebitengine %s: %w", version, err)
@@ -64,12 +64,16 @@ func newHook(version string) (*Hook, error) {
 }
 
 func supportedVersion(version string) bool {
-	patch, ok := strings.CutPrefix(version, "v2.9.")
-	if !ok {
+	dot := strings.LastIndexByte(version, '.')
+	if dot < 0 {
 		return false
 	}
+	series, patch := version[:dot], version[dot+1:]
 	n, err := strconv.ParseUint(patch, 10, 64)
-	return err == nil && strconv.FormatUint(n, 10) == patch
+	if err != nil || strconv.FormatUint(n, 10) != patch {
+		return false
+	}
+	return series == "v2.9" || (series == "v2.10" && n <= 6)
 }
 
 // Option routes a keyboard to the hook. Pass it to [osk.New].

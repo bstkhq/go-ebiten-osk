@@ -22,6 +22,8 @@ type game struct {
 func (g *game) AppendPointers(pointers []osk.Pointer) []osk.Pointer {
 	if g.tick <= 1 {
 		pointers = append(pointers, osk.Pointer{ID: 1, X: 20, Y: 20, Landed: g.tick == 0})
+	} else if g.tick == 3 {
+		pointers = append(pointers, osk.Pointer{ID: 2, X: 20, Y: 20, Landed: true, Lifted: true})
 	}
 	return pointers
 }
@@ -31,19 +33,30 @@ func (g *game) Update() error {
 	g.hook.Update()
 
 	const q = ebiten.KeyQ
-	pressed, down, up := ebiten.IsKeyPressed(q), inpututil.IsKeyJustPressed(q), inpututil.IsKeyJustReleased(q)
-	duration, chars := inpututil.KeyPressDuration(q), string(ebiten.AppendInputChars(nil))
-	wantDuration := [3]int{1, 2, 0}
-	wantChars := ""
-	if g.tick == 0 {
-		wantChars = "Q"
+	type reading struct {
+		pressed, down, up bool
+		duration          int
+		text              string
 	}
-	if pressed != (g.tick < 2) || down != (g.tick == 0) || up != (g.tick == 2) ||
-		duration != wantDuration[g.tick] || chars != wantChars {
-		return fmt.Errorf("tick %d reported pressed=%t, down=%t, up=%t, duration=%d, text=%q", g.tick, pressed, down, up, duration, chars)
+	want := [...]reading{
+		{pressed: true, down: true, duration: 1, text: "Q"},
+		{pressed: true, duration: 2},
+		{up: true},
+		{pressed: true, down: true, up: true, text: "Q"},
+		{},
+	}
+	got := reading{ebiten.IsKeyPressed(q), inpututil.IsKeyJustPressed(q), inpututil.IsKeyJustReleased(q),
+		inpututil.KeyPressDuration(q), string(ebiten.AppendInputChars(nil))}
+	if got != want[g.tick] {
+		return fmt.Errorf("engine tick %d: got %+v, want %+v", g.tick, got, want[g.tick])
+	}
+	copy := reading{osk.IsKeyPressed(q), osk.IsKeyJustPressed(q), osk.IsKeyJustReleased(q),
+		osk.KeyPressDuration(q), string(osk.AppendInputChars(nil))}
+	if copy != got {
+		return fmt.Errorf("input copy tick %d: got %+v, engine %+v", g.tick, copy, got)
 	}
 	g.tick++
-	if g.tick == 3 {
+	if g.tick == len(want) {
 		return ebiten.Termination
 	}
 	return nil

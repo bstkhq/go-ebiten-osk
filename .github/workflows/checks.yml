@@ -64,3 +64,31 @@ jobs:
       - name: Check lint on changed lines
         if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
         run: golangci-lint run --new-from-merge-base=origin/main
+
+  hook-compat:
+    name: Hook on Ebitengine ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        engine: [v2.10.0, v2.10.6]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.25.x'
+      - name: Install Ebitengine build and display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc libgl1-mesa-dev libxrandr-dev libxcursor-dev \
+            libxinerama-dev libxi-dev libxxf86vm-dev mesa-utils xvfb
+      - name: Verify the linked engine and play the hook game
+        env:
+          ENGINE_VERSION: ${{ matrix.engine }}
+        run: |
+          go get "github.com/hajimehoshi/ebiten/v2@$ENGINE_VERSION"
+          test "$(go list -m -f '{{.Version}}' github.com/hajimehoshi/ebiten/v2)" = "$ENGINE_VERSION"
+          env -u DISPLAY -u WAYLAND_DISPLAY go test -count=1 ./hook/internal/upstream
+          go build -o "$RUNNER_TEMP/hook-game" ./hook/testdata/public
+          go run github.com/bstkhq/go-ebiten-mcp/cmd/ebitenmcp@v0.3.2 run --x local --addr "" -- "$RUNNER_TEMP/hook-game"

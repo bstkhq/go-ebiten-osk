@@ -25,8 +25,16 @@ func TestEngineVersionFromBuildInfo(t *testing.T) {
 	}
 }
 
+func TestSupportedEngineReleases(t *testing.T) {
+	for _, version := range []string{"v2.9.0", "v2.9.9", "v2.10.0", "v2.10.1", "v2.10.2", "v2.10.3", "v2.10.4", "v2.10.5", "v2.10.6"} {
+		if !supportedVersion(version) {
+			t.Errorf("verified Ebitengine release %s rejected", version)
+		}
+	}
+}
+
 func TestUnsupportedVersionsFailBeforeConnectingToEngine(t *testing.T) {
-	for _, version := range []string{"unknown", "v2.8.9", "v2.10.1", "v2.9.9-rc.1", "v2.9.01", "v2.9."} {
+	for _, version := range []string{"unknown", "v2.8.9", "v2.10.7", "v2.11.0", "v2.10.06", "v2.10.6-rc.1", "v2.10.6+local", "v2.9.9-rc.1", "v2.9.01", "v2.9."} {
 		got, err := newHook(version)
 		if got != nil || err == nil || !strings.Contains(err.Error(), version) {
 			t.Errorf("newHook(%q) = %v, %v, want a version error", version, got, err)

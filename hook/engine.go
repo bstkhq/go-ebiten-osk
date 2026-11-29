@@ -23,7 +23,8 @@ func inputstateGet() unsafe.Pointer
 func inputstateUpdate(state unsafe.Pointer, write func(unsafe.Pointer))
 
 // inputState mirrors the prefix of ui.InputState through Runes. Only the key
-// arrays and Runes are written by the hook.
+// arrays and Runes are written by the hook. Only the slice header of Touches
+// matters here. Its element coordinates are ints on 2.9 and floats on 2.10.
 type inputState struct {
 	KeyPressedTimes          [ebiten.KeyMax + 1]inputTime
 	KeyReleasedTimes         [ebiten.KeyMax + 1]inputTime
@@ -31,12 +32,8 @@ type inputState struct {
 	MouseButtonReleasedTimes [ebiten.MouseButtonMax + 1]inputTime
 	CursorX, CursorY         float64
 	WheelX, WheelY           float64
-	Touches                  []touch
+	_                        []struct{} // Touches
 	Runes                    []rune
-}
-
-type touch struct {
-	ID, X, Y int
 }
 
 // Public input reads take the same lock, so they must run outside write.
