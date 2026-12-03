@@ -5,7 +5,6 @@ import (
 	"math"
 	"testing"
 
-	ebitenmcp "github.com/bstkhq/go-ebiten-mcp"
 	osk "github.com/bstkhq/go-ebiten-osk"
 	"github.com/bstkhq/go-ebiten-osk/paint"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -47,7 +46,7 @@ func TestTheDemoStartsWithAWindowThatFitsTheDisplay(t *testing.T) {
 }
 
 func TestTheDemoPaintsShortEmailRowsInTheCenter(t *testing.T) {
-	ebitenmcp.T(t).WithGame(func(running ebiten.Game) {
+	startDemo(t).WithGame(func(running ebiten.Game) {
 		g := running.(*game)
 		for _, width := range []int{960, 497, 650} {
 			g.resize(width, 540)
