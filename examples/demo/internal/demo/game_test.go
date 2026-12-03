@@ -37,6 +37,7 @@ func startDemo(t *testing.T) *ebitenmcp.Driver {
 	if err != nil {
 		t.Fatalf("constructing the demo: %v", err)
 	}
+	// Report an incomplete constructor result before the driver waits for its first update.
 	if g == nil || g.keyboard == nil {
 		t.Fatal("constructing the demo succeeded without a keyboard")
 	}
@@ -47,8 +48,22 @@ func startDemo(t *testing.T) *ebitenmcp.Driver {
 	if err := d.Runtime().SetGame(ctx, g); err != nil {
 		t.Fatalf("starting the demo: %v", err)
 	}
+	t.Cleanup(func() {
+		// Check the draw after the last update, even if the test read only game state.
+		d.Runtime().Pause()
+		demoFrame(t, d)
+	})
 	d.Tick(2)
 	return d
+}
+
+func demoFrame(t *testing.T, d *ebitenmcp.Driver) *image.RGBA {
+	t.Helper()
+	frame := d.Screenshot()
+	if crash := d.Runtime().Crash(); crash != nil {
+		t.Fatalf("the demo panicked in %s at tick %d: %s\n\n%s", crash.Phase, crash.Tick, crash.Value, crash.Stack)
+	}
+	return frame
 }
 
 func TestTheExampleTypesItsLineFromTheScreenAndFromTheKeyboard(t *testing.T) {
@@ -146,11 +161,7 @@ func TestTheExampleSwitchesThemesAndTypesWithItsOwnPainter(t *testing.T) {
 	at := image.Pt(20, boardTop+25)
 	for _, want := range []color.RGBA{paint.Light().Palette.Key, customKey, paint.Dark().Palette.Key} {
 		d.Tap(ebiten.KeyF2)
-		frame := d.Screenshot()
-		if crash := d.Runtime().Crash(); crash != nil {
-			t.Fatalf("the demo panicked in %s: %s\n\n%s", crash.Phase, crash.Value, crash.Stack)
-		}
-		if got := frame.RGBAAt(at.X, at.Y); got != want {
+		if got := demoFrame(t, d).RGBAAt(at.X, at.Y); got != want {
 			t.Errorf("after F2 the key colour is %v, want %v", got, want)
 		}
 		if want == customKey {
