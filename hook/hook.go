@@ -60,20 +60,17 @@ func newHook(version string) (*Hook, error) {
 	if err := backend.verify(); err != nil {
 		return nil, fmt.Errorf("input hook self-check for Ebitengine %s: %w", version, err)
 	}
-	return &Hook{applied: -1, pending: frame{tick: -1}}, nil
+	return &Hook{applied: -1}, nil
 }
 
 func supportedVersion(version string) bool {
-	dot := strings.LastIndexByte(version, '.')
-	if dot < 0 {
-		return false
-	}
-	series, patch := version[:dot], version[dot+1:]
+	patchStart := strings.LastIndexByte(version, '.') + 1
+	series, patch := version[:patchStart], version[patchStart:]
 	n, err := strconv.ParseUint(patch, 10, 64)
 	if err != nil || strconv.FormatUint(n, 10) != patch {
 		return false
 	}
-	return series == "v2.9" || (series == "v2.10" && n <= 6)
+	return series == "v2.9." || (series == "v2.10." && n <= 6)
 }
 
 // Option routes a keyboard to the hook. Pass it to [osk.New].

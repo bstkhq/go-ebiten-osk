@@ -26,16 +26,19 @@ func verifyKeys() error {
 	var pressed, released inputTime
 	update(func(s *inputState) {
 		pressed, released = s.KeyPressedTimes[key], s.KeyReleasedTimes[key]
-		s.KeyPressedTimes[key], s.KeyReleasedTimes[key] = stamp(), 0
+		s.KeyPressedTimes[key] = stamp()
 	})
 	defer update(func(s *inputState) {
 		s.KeyPressedTimes[key], s.KeyReleasedTimes[key] = pressed, released
 	})
-	if !ebiten.IsKeyPressed(key) || !inpututil.IsKeyJustPressed(key) || inpututil.KeyPressDuration(key) != 1 {
+	if inpututil.KeyPressDuration(key) != 1 {
 		return errors.New("press stamp did not reach Ebitengine's current tick")
 	}
-	update(func(s *inputState) { s.KeyReleasedTimes[key] = stamp() + 1 })
-	// Modifiers released this tick retain a duration of one on Ebitengine 2.10.
+	update(func(s *inputState) {
+		// Probe the release edge separately. Modifiers can retain a duration
+		// of one in their release tick on Ebitengine 2.10.
+		s.KeyPressedTimes[key], s.KeyReleasedTimes[key] = pressed, stamp()
+	})
 	if !inpututil.IsKeyJustReleased(key) {
 		return errors.New("release stamp did not reach Ebitengine's current tick")
 	}
