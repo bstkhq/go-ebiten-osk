@@ -35,8 +35,7 @@ func verifyKeys() error {
 		return errors.New("press stamp did not reach Ebitengine's current tick")
 	}
 	update(func(s *inputState) {
-		// Probe the release edge separately. Modifiers can retain a duration
-		// of one in their release tick on Ebitengine 2.10.
+		// Restore the idle key's old press before probing the release edge.
 		s.KeyPressedTimes[key], s.KeyReleasedTimes[key] = pressed, stamp()
 	})
 	if !inpututil.IsKeyJustReleased(key) {

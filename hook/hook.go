@@ -24,7 +24,7 @@ type engineBackend struct {
 // Hook for the game and share its option with all keyboards that feed it.
 type Hook struct {
 	pending  frame
-	applied  int64
+	nextTick int64
 	heldFrom [ebiten.KeyMax + 1]inputTime
 }
 
@@ -60,7 +60,7 @@ func newHook(version string) (*Hook, error) {
 	if err := backend.verify(); err != nil {
 		return nil, fmt.Errorf("input hook self-check for Ebitengine %s: %w", version, err)
 	}
-	return &Hook{applied: -1}, nil
+	return &Hook{}, nil
 }
 
 func supportedVersion(version string) bool {
@@ -84,13 +84,14 @@ func (h *Hook) Option() osk.Option {
 // copy. Keep calling it when a keyboard is dropped so its keys are released.
 func (h *Hook) Update() {
 	tick := ebiten.Tick()
-	if tick == h.applied {
+	next := tick + 1
+	if h.nextTick == next {
 		return
 	}
-	if tick != h.applied+1 {
+	if tick != h.nextTick {
 		clear(h.heldFrom[:])
 	}
-	h.applied = tick
+	h.nextTick = next
 	h.pending.start(tick)
 	backend.apply(h)
 }
