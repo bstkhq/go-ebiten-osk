@@ -34,7 +34,7 @@ func TestSupportedEngineReleases(t *testing.T) {
 }
 
 func TestUnsupportedVersionsFailBeforeConnectingToEngine(t *testing.T) {
-	for _, version := range []string{"unknown", "v2.8.9", "v2.10.7", "v2.11.0", "v2.10.06", "v2.10.6-rc.1", "v2.10.6+local", "v2.9.9-rc.1", "v2.9.01", "v2.9."} {
+	for _, version := range []string{"unknown", "", ".0", "9", "v2.9", "v2.8.9", "v2.10.7", "v2.11.0", "v2.10.06", "v2.10.6-rc.1", "v2.10.6+local", "v2.9.9-rc.1", "v2.9.01", "v2.9."} {
 		got, err := newHook(version)
 		if got != nil || err == nil || !strings.Contains(err.Error(), version) {
 			t.Errorf("newHook(%q) = %v, %v, want a version error", version, got, err)
