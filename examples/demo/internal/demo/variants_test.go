@@ -11,7 +11,7 @@ import (
 )
 
 func TestTypingDemoSelectsAndCancelsSpanishVariants(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	exerciseSpanishPicker(t, d)
 }
 

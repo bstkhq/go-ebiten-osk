@@ -10,7 +10,7 @@ import (
 )
 
 func TestTheExampleCyclesLocalesAndWrapsOncePerPress(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	d.Click(width/2, boardTop/2)
 	d.Type("name")
 	locales := osk.StockLocales()
@@ -34,7 +34,7 @@ func TestTheExampleCyclesLocalesAndWrapsOncePerPress(t *testing.T) {
 }
 
 func TestTheExampleSwitchesLocaleAndFormOnTheNumberPad(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	d.Click(width*5/6, boardTop/2)
 	d.Click(width/6, boardTop+37) // 1 in Number
 	d.Tap(ebiten.KeyF1)
@@ -58,7 +58,7 @@ func TestTheExampleSwitchesLocaleAndFormOnTheNumberPad(t *testing.T) {
 }
 
 func TestTheExampleSwitchesLocaleWithMouseAndTouch(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	start := slices.Index(stockLocales, osk.EnUS)
 	d.Click(width-80, 40)
 	d.WithGame(func(ebitenGame ebiten.Game) {
@@ -88,7 +88,7 @@ func TestTheExampleSwitchesLocaleOnceWhenTouchHasAMouseEcho(t *testing.T) {
 		{name: "mouse clicks at touch start and release", mouseFirst: true, onRelease: true},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
-			d := ebitenmcp.T(t)
+			d := startDemo(t)
 			start := slices.Index(stockLocales, osk.EnUS)
 			inject := d.Runtime().Injector()
 			d.Move(width-80, 40)
@@ -126,7 +126,7 @@ func TestTheExampleSwitchesLocaleOnceWhenTouchHasAMouseEcho(t *testing.T) {
 }
 
 func TestLocaleReleaseEchoWithAReusedTouchID(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	inject := d.Runtime().Injector()
 	d.Move(width-80, 40)
 	inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: width - 80, Y: 40}})
@@ -145,7 +145,7 @@ func TestLocaleReleaseEchoWithAReusedTouchID(t *testing.T) {
 }
 
 func TestTouchOutsideLocaleKeepsItsMouseEchoOutside(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	inject := d.Runtime().Injector()
 	d.WithGame(func(current ebiten.Game) {
 		r := current.(*game).view.locale

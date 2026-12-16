@@ -3,12 +3,11 @@ package demo
 import (
 	"testing"
 
-	ebitenmcp "github.com/bstkhq/go-ebiten-mcp"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
 func TestTheExampleSwitchesBetweenLocalesAndItsPINPad(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	d.Tap(ebiten.KeyF1)
 	d.Tick(2)
 	d.Click(width-48, boardTop+112) // Ñ on the tenth cell of the second row
@@ -29,7 +28,7 @@ func TestTheExampleSwitchesBetweenLocalesAndItsPINPad(t *testing.T) {
 }
 
 func TestTheExampleSwitchesBetweenFullAndCompact(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	d.Tap(ebiten.KeyF3)
 	d.Tick(2)
 	d.Click(48, boardTop+37) // q on the full English board
@@ -46,7 +45,7 @@ func TestTheExampleSwitchesBetweenFullAndCompact(t *testing.T) {
 }
 
 func TestTheExampleChangesLocaleAndFormIndependentlyInEmail(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	d.Click(width/2, boardTop/2)
 	d.Click(48, boardTop+37) // q on the default full email board
 	d.Tap(ebiten.KeyF3)

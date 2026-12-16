@@ -9,7 +9,7 @@ import (
 )
 
 func TestSpanishTextAndEmailFromTouch(t *testing.T) {
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	inject := d.Runtime().Injector()
 	touch := func(at image.Point) {
 		inject.SetTouches([]ebitenmcp.Touch{{ID: 1, X: at.X, Y: at.Y}})

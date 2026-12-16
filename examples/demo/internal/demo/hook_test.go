@@ -41,7 +41,7 @@ func TestTypingDemoSelectsSpanishVariantsThroughTheHook(t *testing.T) {
 
 func hookedExample(t *testing.T) *ebitenmcp.Driver {
 	t.Helper()
-	d := ebitenmcp.T(t)
+	d := startDemo(t)
 	var err error
 	// Go omits dependency versions in library test binaries. Use a fresh
 	// hook for the input behavior. The hook suite checks New in a built game.
